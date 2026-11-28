@@ -1098,4 +1098,342 @@ Il client chiama solo `translator.addEnglish("Hello")` e `translator.multiPrinti
 2. **Facade vs Mediator:** Anche _Mediator_ coordina più oggetti, ma in modo **bidirezionale** tra pari (`Colleague` $\leftrightarrow$ `Mediator` $\leftrightarrow$ `Colleague`, dove i colleghi conoscono il mediatore); _Facade_ invece è **unidirezionale** (`Client` $\rightarrow$ `Facade` $\rightarrow$ `Sottosistema`, dove il sottosistema ignora la facciata).
 3. **Cosa NON fa una Facade:** Una facciata non deve limitarsi a ripubblicare tutti i 14 metodi delle classi interne (altrimenti non semplifica nulla). Inoltre, la sola presenza di una Facade non garantisce automaticamente transazioni atomiche o sicurezza nei thread: quelli richiedono sincronizzazione esplicita.
 ---
+#### COMPOSITE
+Il **Composite** serve a rappresentare **gerarchie ad albero parte–tutto** (come file e cartelle, oppure figure semplici e gruppi di figure), permettendo al client di **trattare allo stesso modo un singolo oggetto e un intero contenitore di oggetti**.
 
+##### 1. Il problema: strutture annidate piene di `if/else`
+Immagina di modellare un **file system** composto da `File` (elementi singoli) e `Cartella` (contenitori che possono racchiudere file ma anche altre sottocartelle, a profondità arbitraria).
+
+- **Senza Composite:** Ogni volta che il client vuole calcolare la dimensione totale o stampare il contenuto, deve controllare continuamente il tipo di ogni elemento con `if (obj instanceof File) ... else if (obj instanceof Cartella) ...` e ripetere questa logica a ogni livello dell'albero.
+- **La soluzione Composite:** Definisci un **contratto comune** (`Component`) valido sia per gli oggetti semplici (`Leaf`) sia per i contenitori (`Composite`). Il client chiama sempre e solo il metodo dell'interfaccia (es. `stampaContenuto()`):
+    - se l'oggetto è una foglia (`File`), esegue direttamente l'azione;
+    - se l'oggetto è un contenitore (`Cartella`), inoltra ricorsivamente la stessa chiamata a tutti i suoi figli.
+
+##### 2. I quattro ruoli del pattern (Figura 8.6)
+- **`Component`:** l'interfaccia (o classe astratta) comune a tutti gli elementi dell'albero. Dichiara le operazioni uniformi che il client può invocare (`operation()`).
+- **`Leaf` (Foglia):** un elemento semplice e indivisibile (es. `File`, `Linea`, `Auto`) che implementa `Component` ed esegue direttamente il lavoro senza avere figli.
+- **`Composite` (Composto):** un elemento contenitore (es. `Cartella`, `Gruppo`) che implementa `Component` **e conserva una collezione di `Component`** (`List<Component>`). Implementa i metodi di gestione dei figli (`add()`, `remove()`) e, quando riceve `operation()`, la delega ricorsivamente a ciascun figlio (eventualmente aggiungendo lavoro prima o dopo).
+- **`Client`:** manipola gli elementi dell'albero esclusivamente attraverso l'interfaccia `Component`.
+
+(Nota bene: la lista nel `Composite` deve essere di tipo `Component`, mai di sole `Leaf`, altrimenti una cartella non potrebbe contenere altre cartelle e non avresti una struttura ad albero ricorsiva!)
+
+##### 3. Esempio pratico (dal tuo testo: `Elemento`, `Auto` e `Gruppo`)
+Ecco l'esempio reso eseguibile, dove `Auto` è la foglia (`Leaf`) e `Gruppo` è il contenitore (`Composite`):
+
+```java
+import java.util.*;
+
+// 1. COMPONENT: contratto comune
+interface Elemento {
+    String descrizione();
+}
+
+// 2. LEAF: elemento semplice (non ha figli)
+record Auto(String nome) implements Elemento {
+    @Override
+    public String descrizione() {
+        return nome;
+    }
+}
+
+// 3. COMPOSITE: contenitore ricorsivo di Elemento
+class Gruppo implements Elemento {
+    private final List<Elemento> figli = new ArrayList<>();
+
+    public void add(Elemento e) { figli.add(e); }
+    public void remove(Elemento e) { figli.remove(e); }
+
+    @Override
+    public String descrizione() {
+        StringJoiner testo = new StringJoiner(", ", "[", "]");
+        // Delega ricorsiva a tutti i figli (siano essi Auto o altri Gruppo!)
+        for (Elemento e : figli) {
+            testo.add(e.descrizione());
+        }
+        return testo.toString();
+    }
+}
+
+// 4. CLIENT
+public class MainComposite {
+    public static void main(String[] args) {
+        Elemento a1 = new Auto("Fiat 500");
+        Elemento a2 = new Auto("Ferrari");
+        Elemento a3 = new Auto("Panda");
+
+        Gruppo sottoGruppo = new Gruppo();
+        sottoGruppo.add(a1);
+        sottoGruppo.add(a2);
+
+        Gruppo flottaCompleta = new Gruppo();
+        flottaCompleta.add(a3);
+        flottaCompleta.add(sottoGruppo); // Un Gruppo dentro un altro Gruppo!
+
+        // Il client chiama descrizione() allo stesso identico modo su foglia e composto
+        System.out.println(a3.descrizione());             // Stampa: Panda
+        System.out.println(flottaCompleta.descrizione()); // Stampa: [Panda, [Fiat 500, Ferrari]]
+    }
+}
+```
+
+###### Il compromesso d'esame: Trasparenza vs Sicurezza
+Nelle domande d'esame sul Composite compare spessissimo questo bivio progettuale (che trovi anche nei quiz del tuo materiale):
+
+- **Trasparenza:** dichiari `add()` e `remove()` direttamente nell'interfaccia `Component`.
+    - _Pro:_ il client tratta foglie e composti in modo **totalmente uniforme** anche quando modifica l'albero.
+    - _Contro:_ anche `Leaf` eredita `add()` e `remove()`, che su una foglia non hanno senso (devono essere ignorati o lanciare eccezione a runtime).
+- **Sicurezza (come nell'esempio `Gruppo` sopra):** dichiari `add()` e `remove()` **solo** nella classe `Composite`.
+    - _Pro:_ il compilatore impedisce di chiamare `add()` su una `Leaf` (sicurezza dei tipi).
+    - _Contro:_ il codice che costruisce o modifica l'albero deve distinguere il tipo `Composite` da `Leaf`, perdendo la totale uniformità per le operazioni di gestione dei figli.
+
+(Come riassume il quiz d'esame: la versione che fornisce trasparenza non può fornire sicurezza a tempo di compilazione, e viceversa.)
+
+###### Diagramma UML
+![[Pasted image 20261128125501.png|455]]
+
+--- 
+#### DECORATOR
+Il **Decorator** serve a **vestire a strati** un oggetto: serve ad **aggiungere responsabilità (dati o comportamento) a un singolo oggetto dinamicamente**, mantenendo esattamente la stessa interfaccia dell'oggetto originale.
+
+##### 1. Il problema: l'esplosione delle sottoclassi
+Immagina di avere un componente di base, come un `Testo` o un `Biglietto`. Vuoi poter aggiungere funzionalità extra combinabili tra loro a piacimento: ad esempio un `Bordo`, uno `Sfondo` o uno `Sconto`.
+
+- **Perché non usare l'ereditarietà?** L'ereditarietà fissa le responsabilità a _compile-time_. Se crei `TestoConBordo`, `TestoConSfondo` e `TestoConBordoESfondo`, al crescere delle opzioni il numero di sottoclassi esplode in modo rigido. Inoltre, non puoi aggiungere o togliere uno strato a un oggetto già creato mentre il programma è in esecuzione.
+- **La soluzione Decorator:** Avvolgi (_wrap_) l'oggetto di base dentro un oggetto **decoratore** che espone la **stessa identica interfaccia**. Il decoratore riceve le chiamate dal client, fa il suo lavoro extra (prima e/o dopo) e inoltra la chiamata all'oggetto avvolto al suo interno. Poiché anche il decoratore rispetta lo stesso contratto, puoi avvolgere un decoratore dentro un altro decoratore, creando una catena di strati.
+
+##### 2. I quattro ruoli del pattern (Figura 8.7)
+- **`Component` (es. `Prodotto`):** l'interfaccia comune a tutti gli oggetti decorabili e ai decoratori.
+- **`ConcreteComponent` (es. `Biglietto`):** l'oggetto di base che svolge il lavoro principale. Non sa nulla di chi lo avvolgerà.
+- **`Decorator` (es. `Decor`):** una classe (spesso `abstract`) con una **doppia relazione** fondamentale con `Component`:
+    1. **implementa** `Component` (così il client lo vede come un normale `Component`),
+    2. **contiene** un riferimento a un `Component` (`private final Component inner;`) a cui delega le chiamate.
+- **`ConcreteDecorator` (es. `Sconto`, `Formatta`):** sottoclassi concrete di `Decorator` che aggiungono stato o logica **prima e/o dopo** aver invocato la delega al componente interno.
+
+##### 3. Esempio pratico in Java (dal tuo testo: `Biglietto`, `Sconto` e `Formatta`)
+Ecco l'esempio in cui si decora un `Biglietto` aggiungendo prima uno sconto sul prezzo e poi una formattazione sul nome:
+
+```java
+// 1. COMPONENT: contratto comune
+interface Prodotto {
+    void printNome();
+    double getCosto();
+}
+
+// 2. CONCRETE COMPONENT: oggetto base
+class Biglietto implements Prodotto {
+    private final String nome;
+    private final double costo;
+
+    public Biglietto(String nome, double costo) {
+        this.nome = nome;
+        this.costo = costo;
+    }
+
+    @Override public void printNome() { System.out.print(nome); }
+    @Override public double getCosto() { return costo; }
+}
+
+// 3. DECORATOR: implementa Prodotto E contiene un Prodotto
+abstract class Decor implements Prodotto {
+    protected final Prodotto inner; // L'oggetto avvolto
+
+    public Decor(Prodotto p) {
+        this.inner = p;
+    }
+
+    // Delega di default al componente interno
+    @Override public void printNome() { inner.printNome(); }
+    @Override public double getCosto() { return inner.getCosto(); }
+}
+
+// 4A. CONCRETE DECORATOR A: modifica il costo
+class Sconto extends Decor {
+    private final double percentuale;
+
+    public Sconto(Prodotto p, double percentuale) {
+        super(p);
+        this.percentuale = percentuale;
+    }
+
+    @Override
+    public double getCosto() {
+        // Delega al componente interno e poi applica lo sconto al risultato
+        return super.getCosto() * (1 - percentuale / 100.0);
+    }
+}
+
+// 4B. CONCRETE DECORATOR B: aggiunge testo prima e dopo la stampa del nome
+class Formatta extends Decor {
+    public Formatta(Prodotto p) {
+        super(p);
+    }
+
+    @Override
+    public void printNome() {
+        System.out.print("*** "); // Prima della delega
+        super.printNome();         // Delega
+        System.out.print(" ***"); // Dopo la delega
+    }
+}
+
+// CLIENT
+public class MainDecorator {
+    public static void main(String[] args) {
+        // Avvolgimento a strati (matrioska)
+        Prodotto b = new Formatta(
+                        new Sconto(
+                            new Biglietto("Concerto Rock", 100.0), 20));
+
+        b.printNome(); // Stampa: *** Concerto Rock ***
+        System.out.println("\nPrezzo finale: " + b.getCosto()); // Stampa: 80.0
+    }
+}
+```
+
+###### Tre dettagli fondamentali da ricordare all'esame
+1. **L'ordine conta:** avvolgere `new Maggiorazione(new Sconto(b))` produce un risultato diverso da `new Sconto(new Maggiorazione(b))`, perché le chiamate attraversano gli strati dall'esterno verso l'interno e i risultati risalgono dall'interno verso l'esterno.
+2. **Riferimenti e identità:** quando avvolgi un oggetto (`Prodotto decorato = new Sconto(base, 20);`), il riferimento `base` continua a puntare all'oggetto originale non decorato (`base != decorato`). Per vedere l'effetto della decorazione devi usare il riferimento al decoratore esterno, e non puoi affidarti a confronti di identità (`==`) o tipo concreto (`instanceof Biglietto`).
+3. **Decorator vs Composite:** hanno un diagramma UML quasi identico (entrambi implementano `Component` e contengono `Component`), ma **Composite** gestisce una _collezione_ (`1..*`) per formare alberi parte–tutto, mentre **Decorator** avvolge _un singolo oggetto_ (`1`) per arricchirne il comportamento senza sottoclassi.
+
+###### Diagramma UML
+![[Pasted image 20261128142630.png|447]]
+
+---
+
+#### BRIDGE
+Il **Bridge** serve a **separare un'astrazione dalla sua implementazione in modo che possano variare indipendentemente**, collegandole tramite composizione (un "ponte") invece di fonderle insieme con l'ereditarietà.
+
+##### 1. Il problema: due dimensioni indipendenti che moltiplicano le classi ($m \times n$)
+Immagina di dover disegnare diverse **forme geometriche** (`Rettangolo`, `Cerchio`) su diverse **piattaforme grafiche** (`P1`, `P2`) — oppure di avere diverse entità (`Studente`, `Professore`, `Registro`) che devono essere mostrate su diverse interfacce (`AWT`, `WEB`).
+
+- **Cosa succede se usi solo l'ereditarietà?** Per ogni coppia Forma–Piattaforma devi creare una sottoclasse specifica: `V1Rettang`, `V2Rettang`, `V1Cerchio`, `V2Cerchio`. Se hai $m$ forme e $n$ piattaforme, ti servono **$m \cdot n$ classi concrete**. Se aggiungi una nuova forma, devi scrivere 2 nuove classi (una per ogni piattaforma); inoltre, una volta creato un `V1Rettang`, non puoi cambiare la piattaforma grafica a runtime.
+- **La soluzione Bridge:** Spezzi il problema in **due gerarchie separate**:
+    1. La gerarchia dell'**Astrazione** (`Forma`, con le sottoclassi `Rettangolo`, `Cerchio`), che definisce **che cosa** fare ad alto livello (es. `draw()`).
+    2. La gerarchia dell'**Implementazione** (`Drawing`, con le classi concrete `V1Drawing`, `V2Drawing`), che definisce **come** farlo attraverso operazioni primitive di basso livello (es. `drawLine()`, `drawCircle()`). Poi colleghi le due gerarchie con un **ponte** (un riferimento): `Forma` contiene un attributo di tipo `Drawing` e delega a lui le primitive di disegno. Così il numero di varianti passa da $m \cdot n$ a **$m + n$**.
+
+##### 2. I quattro ruoli del pattern (Figura 8.9)
+- **`Abstraction` (es. `Forma`):** definisce l'interfaccia di alto livello usata dal client e **conserva un riferimento a `Implementor`** (`private Drawing impl;`) a cui delega le operazioni primitive.
+- **`RefinedAbstraction` (es. `Rettangolo`, `Cerchio`):** estende `Abstraction` specializzando le operazioni di alto livello (ad esempio `Rettangolo.draw()` calcola i quattro lati e invoca quattro volte la primitiva di linea ereditata).
+- **`Implementor` (es. `Drawing`):** l'interfaccia delle operazioni primitive di basso livello. Non deve avere gli stessi metodi di `Abstraction`: offre i mattoncini base su cui `Abstraction` costruisce le operazioni complesse.
+- **`ConcreteImplementor` (es. `V1Drawing`, `V2Drawing`):** implementa le primitive per una specifica piattaforma (spesso facendo anche da _Adapter_ verso librerie grafiche esterne con nomi diversi come `P1` o `P2`).
+
+##### 3. Esempio pratico in Java (Forme e Piattaforme `Drawing`)
+Ecco come le due gerarchie collaborano tramite il ponte:
+
+```java
+// 1. IMPLEMENTOR: definisce le primitive di basso livello ("come" disegnare)
+interface Drawing {
+    void drawLine(double x1, double y1, double x2, double y2);
+    void drawCircle(double x, double y, double r);
+}
+
+// 2A. CONCRETE IMPLEMENTOR 1 (adatta la piattaforma P1)
+class V1Drawing implements Drawing {
+    @Override
+    public void drawLine(double x1, double y1, double x2, double y2) {
+        System.out.println("[Piattaforma P1] Traccio linea da (" + x1 + "," + y1 + ") a (" + x2 + "," + y2 + ")");
+    }
+    @Override
+    public void drawCircle(double x, double y, double r) {
+        System.out.println("[Piattaforma P1] Traccio cerchio in (" + x + "," + y + ") raggio " + r);
+    }
+}
+
+// 2B. CONCRETE IMPLEMENTOR 2 (adatta la piattaforma P2)
+class V2Drawing implements Drawing {
+    @Override
+    public void drawLine(double x1, double y1, double x2, double y2) {
+        System.out.println("[Piattaforma P2] line(" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ")");
+    }
+    @Override
+    public void drawCircle(double x, double y, double r) {
+        System.out.println("[Piattaforma P2] arc/circle(" + x + ", " + y + ", " + r + ")");
+    }
+}
+
+// 3. ABSTRACTION: definisce il concetto di alto livello ("che cosa" disegnare)
+//    e mantiene il PONTE (riferimento) verso Implementor
+abstract class Forma {
+    protected Drawing impl; // <-- IL PONTE (Bridge)
+
+    protected Forma(Drawing impl) {
+        this.impl = impl;
+    }
+
+    // Permette persino di cambiare piattaforma a runtime!
+    public void setImplementor(Drawing impl) {
+        this.impl = impl;
+    }
+
+    // Metodi helper che delegano al ponte
+    protected void drawLinea(double x1, double y1, double x2, double y2) {
+        impl.drawLine(x1, y1, x2, y2);
+    }
+
+    protected void drawCerchio(double x, double y, double r) {
+        impl.drawCircle(x, y, r);
+    }
+
+    public abstract void draw();
+}
+
+// 4A. REFINED ABSTRACTION 1: costruisce un rettangolo usando 4 volte la primitiva di linea
+class Rettangolo extends Forma {
+    private final double x1, y1, x2, y2;
+
+    public Rettangolo(double x1, double y1, double x2, double y2, Drawing impl) {
+        super(impl);
+        this.x1 = x1; this.y1 = y1; this.x2 = x2; this.y2 = y2;
+    }
+
+    @Override
+    public void draw() {
+        drawLinea(x1, y1, x2, y1);
+        drawLinea(x2, y1, x2, y2);
+        drawLinea(x2, y2, x1, y2);
+        drawLinea(x1, y2, x1, y1);
+    }
+}
+
+// 4B. REFINED ABSTRACTION 2
+class Cerchio extends Forma {
+    private final double x, y, r;
+
+    public Cerchio(double x, double y, double r, Drawing impl) {
+        super(impl);
+        this.x = x; this.y = y; this.r = r;
+    }
+
+    @Override
+    public void draw() {
+        drawCerchio(x, y, r);
+    }
+}
+
+// CLIENT: conosce solo Forma (e sceglie/configura il ponte)
+public class MainBridge {
+    public static void main(String[] args) {
+        Forma r = new Rettangolo(0, 0, 10, 5, new V1Drawing());
+        r.draw(); // Disegna su P1
+
+        // Cambio piattaforma a runtime sullo stesso oggetto!
+        r.setImplementor(new V2Drawing());
+        r.draw(); // Disegna su P2
+    }
+}
+```
+
+###### Diagramma UML dell'esempio
+![[Pasted image 20261128144457.png|544]]
+
+###### Tre punti chiave per i quiz d'esame
+1. **Cosa vede il `Client`?** Il client interagisce con `Abstraction` (`Forma`) e **non deve chiamare direttamente i metodi di `Implementor` (`Drawing`)** (né tenere riferimenti diretti ai `ConcreteImplementor` nell'uso normale, realizzando così l'_information hiding_).
+2. **Estensione indipendente:** Puoi aggiungere una nuova forma (`Triangolo extends Forma`) senza toccare le piattaforme, oppure aggiungere una nuova piattaforma (`V3Drawing implements Drawing`) senza toccare le forme, purché le primitive dichiarate in `Drawing` siano sufficienti.
+3. **Bridge vs Adapter:** _Adapter_ serve a rendere compatibili due interfacce già esistenti dopo che sono state progettate; _Bridge_ viene progettato fin dall'inizio per permettere a due gerarchie ortogonali (astrazione e implementazione) di evolvere separatamente.
+
+###### Diagramma UML
+![[Pasted image 20261128144342.png|581]]
+
+---
+### DESIGN PATTERN COMPORTAMENTALI
+#### TEMPLATE METHOD
