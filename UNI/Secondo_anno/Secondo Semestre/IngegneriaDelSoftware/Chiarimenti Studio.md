@@ -1437,3 +1437,102 @@ public class MainBridge {
 ---
 ### DESIGN PATTERN COMPORTAMENTALI
 #### TEMPLATE METHOD
+Il **Template Method** è il primo dei design pattern **comportamentali** e serve a **fissare lo scheletro di un algoritmo in una superclasse, delegando alle sottoclassi la definizione di alcuni passi specifici** senza alterare la struttura generale né l'ordine delle operazioni.
+
+##### 1. Il problema: algoritmi quasi identici con pochi passi diversi
+Immagina di avere più procedure che seguono sempre la stessa sequenza logica — ad esempio:
+1. controllare se un file può essere aperto,
+2. creare l'oggetto documento adatto,
+3. aprirlo,
+4. leggerne il contenuto.
+
+- **Senza Template Method:** Se copi e incolli l'intero algoritmo in ogni sottoclasse (`PdfApplication`, `WordApplication`), quando dovrai aggiungere un controllo comune (ad esempio un log prima dell'apertura) sarai costretto a modificare tutte le classi, rischiando incoerenze.
+    
+- **La soluzione Template Method:** Scrivi l'algoritmo completo **una sola volta** nella superclasse astratta (`AbstractClass`) dentro un metodo chiamato _template method_. I passi che cambiano da caso a caso vengono dichiarati come metodi astratti (o _hook_) e ridefiniti nelle sottoclassi (`ConcreteClass`). A runtime, grazie al **dispatch dinamico**, la superclasse esegue lo scheletro fisso e chiama automaticamente i passi specializzati della sottoclasse.
+
+##### 2. I partecipanti e i tipi di operazioni
+![[Pasted image 20261128172700.png|438]]
+Nel diagramma UML trovi due ruoli principali:
+- **`AbstractClass` (es. `Application`):** definisce il `templateMethod()` (spesso dichiarato `final` affinché le sottoclassi non possano stravolgere l'ordine dei passi) e dichiara i singoli passi che il template invoca al proprio interno.
+- **`ConcreteClass` (es. `MyApplication`):** estende `AbstractClass` e implementa i passi variabili specifici per quella variante.
+
+Dentro il `templateMethod()` possono comparire **tre tipi di passi**:
+1. **Operazioni concrete della superclasse:** passi fissi uguali per tutti, già implementati in `AbstractClass`.
+2. **Operazioni primitive (`abstract`):** passi indispensabili che **devono** essere implementati obbligatoriamente da ogni `ConcreteClass`.
+3. **Hook (operazioni di aggancio):** metodi con un'implementazione predefinita (spesso vuota o con comportamento di default) che la sottoclasse **può** ridefinire se vuole agganciarsi a quel punto dell'algoritmo, ma **non è obbligata** a farlo.
+
+##### 3. Esempio pratico in Java (ispirato ad `Application` / `Document` del pdf)
+Ecco come l'esempio della dispensa mette insieme scheletro fisso, primitive astratte e un _hook_ opzionale:
+```java
+// Prodotto gestito dall'algoritmo
+abstract class Document {
+    public void open() {
+        System.out.println("Apertura stream del documento...");
+    }
+    public abstract void read();
+}
+
+class MyDocument extends Document {
+    @Override
+    public void read() {
+        System.out.println("Lettura del contenuto specifico di MyDocument.");
+    }
+}
+
+// 1. ABSTRACT CLASS: fissa lo scheletro dell'algoritmo
+abstract class Application {
+    // IL TEMPLATE METHOD: l'ordine dei passi è fisso (spesso reso final)
+    public final void openDocument(String nomeFile) {
+        if (!canOpenDocument(nomeFile)) {        // Passo 1: primitiva astratta
+            System.out.println("Impossibile aprire il file: " + nomeFile);
+            return;
+        }
+        Document doc = createDocument();         // Passo 2: primitiva (anche Factory Method!)
+        aboutToOpenDocument(doc);                // Passo 3: hook opzionale
+        doc.open();                              // Passo 4: operazione concreta
+        doc.read();                              // Passo 5: operazione delegata al documento
+    }
+
+    // Operazioni primitive: obbligatorie per le sottoclassi
+    protected abstract boolean canOpenDocument(String nomeFile);
+    protected abstract Document createDocument();
+
+    // Hook: comportamento predefinito vuoto; la sottoclasse lo ridefinisce solo se serve
+    protected void aboutToOpenDocument(Document doc) { }
+}
+
+// 2. CONCRETE CLASS: specializza i passi senza toccare l'algoritmo generale
+class MyApplication extends Application {
+    @Override
+    protected boolean canOpenDocument(String nomeFile) {
+        return nomeFile != null && nomeFile.endsWith(".mydoc");
+    }
+
+    @Override
+    protected Document createDocument() {
+        return new MyDocument();
+    }
+
+    @Override
+    protected void aboutToOpenDocument(Document doc) {
+        System.out.println("[Hook] Preparazione interfaccia prima di aprire il documento.");
+    }
+}
+
+// CLIENT
+public class MainTemplate {
+    public static void main(String[] args) {
+        Application app = new MyApplication();
+        app.openDocument("relazione.mydoc");
+    }
+}
+```
+
+###### Tre punti chiave da ricordare per l'esame
+1. **Il Principio di Hollywood (_"Non chiamarci, noi ti chiameremo"_):** È il tratto distintivo dei framework basati su Template Method. Non è la sottoclasse a orchestrare il flusso chiamando la superclasse, ma è la **superclasse che controlla l'intero algoritmo** e richiama nei punti prestabiliti i metodi ridefiniti nella sottoclasse.
+2. **Legame con il Factory Method:** Quando uno dei passi astratti del Template Method serve a creare un oggetto (come `createDocument()` nell'esempio sopra), quel passo è a tutti gli effetti un **Factory Method** integrato dentro un Template Method.
+3. **Template Method vs Strategy:** Entrambi servono a far variare un algoritmo, ma:
+    - **Template Method** usa l'**ereditarietà** e cambia solo **alcuni passi** di uno scheletro fisso (la variante è fissata a _compile-time_ dalla sottoclasse istanziata);
+    - **Strategy** usa la **composizione** e sostituisce **l'intero algoritmo** attraverso un'interfaccia esterna, permettendo di cambiarlo anche a _runtime_.
+
+---
