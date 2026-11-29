@@ -1536,3 +1536,676 @@ public class MainTemplate {
     - **Strategy** usa la **composizione** e sostituisce **l'intero algoritmo** attraverso un'interfaccia esterna, permettendo di cambiarlo anche a _runtime_.
 
 ---
+#### STATE
+Il pattern **State** serve a **permettere a un oggetto di cambiare il proprio comportamento quando cambia il suo stato interno**, facendo sembrare al client che l'oggetto abbia cambiato classe.
+
+##### 1. Il problema: tanti `if/else` o `switch` ripetuti sullo stato
+Immagina di avere un oggetto che attraversa fasi diverse nella sua vita — ad esempio un tornello (`Locked` / `Unlocked`), un ordine (`Attesa`, `Confermato`, `Spedito`) o un `Libro` che cambia modalità di stampa (`Colonna` o `SingolaParola`).
+
+- **Senza State:** Tieni dentro la classe una variabile intera o enumerativa (detta _type code_, es. `int mode = 1;`) e dentro ogni metodo ripeti lo stesso blocco `switch (mode)` o una catena di `if/else` per decidere cosa fare. Se aggiungi un nuovo stato, devi andare a modificare tutti i metodi della classe, violando il principio _DRY_ (_Don't Repeat Yourself_) e l'_Open/Closed_.
+- **La soluzione State:** Trasformi ogni possibile stato in una **classe separata** (`ConcreteState`) che implementa un contratto comune (`State`). L'oggetto principale (`Context`) non usa più un codice numerico né `switch`: conserva un **riferimento all'oggetto stato corrente** e gli delega ogni richiesta (`currentState.handle(...)`). Quando lo stato cambia, basta sostituire quel riferimento con l'istanza del nuovo stato.
+
+##### 2. I tre ruoli del pattern
+- **`Context` (es. `Libro` o `Contesto`):** l'oggetto visibile al client. Mantiene il riferimento persistente allo `State` corrente (`private State currentState;`) e, quando riceve una chiamata (`request()`), la inoltra a `currentState.handle(...)`.
+- **`State` (es. `Display` o `Stato`):** l'interfaccia (o classe astratta) che dichiara le operazioni dipendendenti dallo stato.
+- **`ConcreteState` (es. `Colonna`, `SingolaParola`, `LockedState`, `UnlockedState`):** una classe per ogni singolo stato, che incapsula il comportamento specifico di quello stato e (spesso) la logica di transizione verso lo stato successivo.
+
+![[Pasted image 20261129103333.png|552]]
+
+##### 3. Come avvengono le transizioni di stato?
+La dispensa mette in evidenza **due modi principali** per gestire il passaggio da uno stato all'altro:
+
+1. **Centralizzate nel `Context`:** il `Context` espone metodi di cambio stato (es. `modeColonna()`, `modeParola()` nell'esempio del `Libro`) che sostituiscono direttamente il riferimento `mode = new Colonna();`.
+
+2. **Distribuite nei `ConcreteState` (macchina a stati):** ogni stato concreto conosce il proprio successore e guida la transizione. Questo può avvenire in due modi:
+    - passando `this` (il `Context`) al metodo dello stato (`currentState.handle(this)`), così lo stato chiama `context.setState(new NextState())`;
+    - oppure facendo **restituire** direttamente il nuovo `Stato` al metodo dell'interfaccia, in modo che il `Context` faccia semplicemente `corrente = corrente.evento();` (o concatenando le chiamate in stile _fluent_).
+
+##### 4. Esempio pratico in Java (Macchina a stati del Tornello)
+Ecco un esempio compatto in cui i `ConcreteState` gestiscono sia il comportamento sia la transizione al successore:
+```java
+// 1. STATE: contratto comune per tutti gli stati
+interface StatoTornello {
+    StatoTornello inserisciGettone();
+    StatoTornello spingiBraccio();
+}
+
+// 2A. CONCRETE STATE 1: Tornello Bloccato
+class Bloccato implements StatoTornello {
+    @Override
+    public StatoTornello inserisciGettone() {
+        System.out.println("Gettone accettato: tornello sbloccato.");
+        return new Sbloccato(); // Transizione verso lo stato Sbloccato!
+    }
+
+    @Override
+    public StatoTornello spingiBraccio() {
+        System.out.println("Allarme! Tornello bloccato, inserisci un gettone.");
+        return this; // Resta nello stato corrente
+    }
+}
+
+// 2B. CONCRETE STATE 2: Tornello Sbloccato
+class Sbloccato implements StatoTornello {
+    @Override
+    public StatoTornello inserisciGettone() {
+        System.out.println("Gettone già inserito, puoi passare.");
+        return this; // Resta Sbloccato
+    }
+
+    @Override
+    public StatoTornello spingiBraccio() {
+        System.out.println("Passaggio consentito. Il tornello si richiude.");
+        return new Bloccato(); // Transizione verso lo stato Bloccato!
+    }
+}
+
+// 3. CONTEXT: delega tutto allo stato corrente senza alcun if/switch
+class Tornello {
+    private StatoTornello statoCorrente = new Bloccato();
+
+    public void gettone() {
+        statoCorrente = statoCorrente.inserisciGettone();
+    }
+
+    public void passa() {
+        statoCorrente = statoCorrente.spingiBraccio();
+    }
+}
+
+// CLIENT
+public class MainState {
+    public static void main(String[] args) {
+        Tornello t = new Tornello();
+        t.passa();    // Bloccato -> resta Bloccato
+        t.gettone();  // Bloccato -> passa a Sbloccato
+        t.passa();    // Sbloccato -> passa a Bloccato
+        t.passa();    // Bloccato -> resta Bloccato
+    }
+}
+```
+
+###### Due domande tipiche d'esame da tenere a mente
+1. **Qual è il refactoring collegato?** È **_Replace Type Code with State_** (caso particolare di _Replace Conditional with Polymorphism_): elimina gli `switch` / `if` su un codice di stato sostituendoli con chiamate polimorfiche agli oggetti stato. (Nota sui quiz del tuo materiale: in una domanda d'esame spesso compare tra i distrattori "Avere in un unico posto la logica che cambia lo stato", che è **falsa** quando le transizioni sono distribuite nei `ConcreteState`, mentre è vero che State **elimina le istruzioni condizionali** e racchiude il comportamento di ogni stato nella sua classe.)
+2. **State vs Strategy:** Hanno praticamente lo stesso diagramma UML (`Context` che delega a un'interfaccia). La differenza sta nell'**intento**:
+    - in **State** gli oggetti modellano l'**evoluzione interna** di un ciclo di vita e spesso gli stati si passano il controllo da soli;
+    - in **Strategy** gli oggetti rappresentano **algoritmi alternativi intercambiabili** (es. diversi metodi di ordinamento) scelti dall'esterno dal client, che non si passano il controllo tra loro.
+
+---
+#### STRATEGY
+Il design pattern **Strategy** serve a **definire una famiglia di algoritmi alternativi, incapsularli ciascuno in una propria classe e renderli intercambiabili**, permettendo all'algoritmo di variare indipendentemente dal client o dal contesto che lo usa.
+
+##### 1. Il problema: un compito che può essere svolto in modi diversi
+Immagina di dover ordinare una lista di dati (o formattare un testo, o calcolare uno sconto/spedizione). Esistono diversi algoritmi validi (es. _QuickSort_, _MergeSort_, _InsertionSort_), ciascuno con compromessi diversi in termini di tempo e memoria a seconda della dimensione dei dati.
+
+- **Senza Strategy:** Scrivi tutti gli algoritmi dentro la classe principale (`Context`) selezionandoli con una catena di `if/else` o `switch`. Il codice diventa lungo, difficile da estendere (per aggiungere un nuovo algoritmo devi modificare la classe principale) e non puoi scambiare pulitamente le varianti.
+- **La soluzione Strategy:** Estrai ogni singolo algoritmo in una classe separata (`ConcreteStrategy`) che rispetta un contratto comune (`Strategy`). Il `Context` mantiene un riferimento all'interfaccia `Strategy` e, quando deve eseguire l'operazione, si limita a delegare al collaboratore corrente.
+
+##### 2. I tre ruoli del pattern
+- **`Strategy` (es. `Ordinamento`):** l'interfaccia comune a tutti gli algoritmi supportati; dichiara il metodo di esecuzione (es. `ordina(List<Integer> dati)`).
+- **`ConcreteStrategy` (es. `QuickSort`, `MergeSort`):** le singole classi che implementano l'algoritmo concreto rispettando lo stesso contratto.
+- **`Context` (es. `Catalogo` o `Elaboratore`):** la classe configurata con una `ConcreteStrategy`; conserva un riferimento a `Strategy` (spesso sostituibile tramite un setter `setStrategy(...)`) e gli delega il lavoro passando i dati necessari.
+
+##### 3. Esempio pratico in Java (Selezione dinamica dell'algoritmo di ordinamento)
+Ecco come l'esempio della dispensa:
+```java
+import java.util.*;
+
+// 1. STRATEGY: contratto comune dell'algoritmo
+interface StrategiaOrdinamento {
+    void ordina(List<Integer> dati);
+}
+
+// 2A. CONCRETE STRATEGY 1: ideale per liste piccole
+class InsertionSortStrategy implements StrategiaOrdinamento {
+    @Override
+    public void ordina(List<Integer> dati) {
+        System.out.println("Eseguo Insertion Sort (ottimo per pochi elementi)");
+        Collections.sort(dati);
+    }
+}
+
+// 2B. CONCRETE STRATEGY 2: ideale per grandi quantità di dati
+class MergeSortStrategy implements StrategiaOrdinamento {
+    @Override
+    public void ordina(List<Integer> dati) {
+        System.out.println("Eseguo Merge Sort (ottimo per grandi moli di dati)");
+        Collections.sort(dati);
+    }
+}
+
+// 3. CONTEXT: delega alla strategia corrente e permette di cambiarla a runtime
+class GestoreDati {
+    private StrategiaOrdinamento strategia;
+
+    public GestoreDati(StrategiaOrdinamento strategiaIniziale) {
+        this.strategia = strategiaIniziale;
+    }
+
+    public void setStrategia(StrategiaOrdinamento nuovaStrategia) {
+        this.strategia = nuovaStrategia;
+    }
+
+    public void elabora(List<Integer> numeri) {
+        // Delega l'intero algoritmo alla strategia configurata
+        strategia.ordina(numeri);
+    }
+}
+
+// CLIENT: sceglie e sostituisce la strategia dall'esterno
+public class MainStrategy {
+    public static void main(String[] args) {
+        List<Integer> lista = new ArrayList<>(List.of(42, 7, 19, 3));
+
+        // Scelgo la prima strategia
+        GestoreDati gestore = new GestoreDati(new InsertionSortStrategy());
+        gestore.elabora(lista);
+
+        // Sostituisco l'algoritmo a runtime senza modificare GestoreDati!
+        gestore.setStrategia(new MergeSortStrategy());
+        gestore.elabora(lista);
+    }
+}
+```
+
+###### Le due distinzioni fondamentali per l'esame
+1. **Strategy vs State:**
+    - Il diagramma delle classi è quasi identico (`Context` $\rightarrow$ interfaccia $\leftarrow$ implementazioni concrete) ed entrambi permettono di cambiare collaboratore a runtime.
+    - La differenza sta nell'**intento**: in **Strategy** il client o il contesto sceglie dall'esterno quale **algoritmo** applicare, e le `ConcreteStrategy` **non si conoscono tra loro** né si passano il controllo; in **State** invece le classi modellano l'**evoluzione interna** di un ciclo di vita e spesso i `ConcreteState` conoscono gli stati successivi guidando direttamente la transizione.
+2. **Strategy vs Template Method:**
+    - **Template Method** usa l'**ereditarietà** (fissata a _compile-time_) per cambiare solo **alcuni passi** dentro uno scheletro fisso.
+    - **Strategy** usa la **composizione** (modificabile a _runtime_) per sostituire **l'intero algoritmo**.
+
+###### Diagramma UML
+![[Pasted image 20261129104922.png|356]]
+
+---
+#### OBSERVER
+Il pattern **Observer** serve a **definire una dipendenza uno-a-molti tra oggetti in modo che, quando un oggetto cambia stato, tutti i suoi dipendenti vengano notificati e aggiornati automaticamente** senza che l'oggetto osservato debba conoscerne i tipi concreti.
+
+##### 1. Il problema: aggiornare più viste/componenti senza accoppiarli ai dati
+Immagina di avere una classe `Dati` (oppure una rubrica `AddrBook`) e più oggetti che dipendono da quei dati: ad esempio una `Tabella`, un `Grafico` a torta e un `SalvataggioSuFile`.
+
+- **Senza Observer:** La classe `Dati` deve conservare un riferimento diretto a `Tabella`, `Grafico` e `SalvataggioSuFile`, e ogni volta che i dati cambiano deve chiamare esplicitamente `tabella.aggiorna()`, `grafico.aggiorna()`, ecc.. Se domani vuoi aggiungere una quarta vista o toglierne una, sei costretto a modificare il codice di `Dati`.
+- **La soluzione Observer:** La classe osservata (`Subject`) non conosce le classi concrete che la osservano: conosce solo un'interfaccia astratta `Observer` con un metodo `update()`. Gli osservatori si iscrivono dinamicamente (`attach`), e quando lo stato cambia, il `Subject` scorre la lista degli iscritti invocando `update()` su ciascuno.
+
+###### Diagramma UML
+![[Pasted image 20261129110312.png|430]]
+
+##### 2. I quattro ruoli del pattern
+- **`Subject`:** la classe (o interfaccia) osservabile che mantiene una collezione di `Observer` (`0..*`) e offre i metodi per iscriversi (`attach(Observer)`), disiscriversi (`detach(Observer)`) e avvisare tutti (`notify()`).
+- **`ConcreteSubject` (es. `AddrBook`):** conserva lo stato di interesse; quando questo stato viene modificato (es. `insert(...)` o `setState(...)`) e torna consistente, attiva la notifica verso gli iscritti.
+- **`Observer`:** l'interfaccia comune a tutti gli osservatori; dichiara il metodo di notifica `update(...)`.
+- **`ConcreteObserver` (es. `Store`):** implementa `Observer` e, quando riceve `update(...)`, aggiorna il proprio stato locale o esegue un'azione per mantenersi coerente con il `Subject`.
+
+##### 3. Modello Pull vs Modello Push (molto richiesto all'esame!)
+Ci sono due modi diversi per passare le informazioni durante la notifica:
+- **Modello Pull:** il `Subject` invia una notifica minima (spesso senza dati, o passando solo il riferimento `this` al mittente) per dire _"sono cambiato"_. Sarà poi il `ConcreteObserver` a interrogare il `Subject` (es. `subject.getState()`) per leggersi solo i dati che gli interessano. È più flessibile perché osservatori diversi possono leggere informazioni diverse, ma richiede che l'osservatore abbia un riferimento al `Subject`.
+    
+- **Modello Push:** il `Subject` invia direttamente i dati modificati come parametro dentro `update(Subject s, Object stato)`. L'osservatore non deve interrogare il `Subject`, ma il `Subject` deve sapere in anticipo quali dati servono agli osservatori.
+
+##### 4. Esempio pratico in Java (Rubrica `AddrBook` e salvataggio `Store` della sezione 9.5.2)
+Ecco l'esempio della dispensa, in cui ogni inserimento nella rubrica notifica automaticamente il componente che salva su file:
+```java
+import java.util.*;
+import java.io.*;
+
+// 1. OBSERVER: contratto di notifica (qui ibrido: passa sia il mittente che lo stato)
+interface Observer {
+    void update(Subject s, Object stato);
+}
+
+// 2. SUBJECT: gestisce la lista degli iscritti e l'invio delle notifiche
+class Subject {
+    private final List<Observer> obs = new ArrayList<>();
+    private boolean changed = false;
+
+    public void attach(Observer o) { obs.add(o); }
+    public void detach(Observer o) { obs.remove(o); }
+    protected void setChanged() { changed = true; }
+
+    // Nota: ha un parametro Object, quindi è distinto da Object.notify() dei thread!
+    public void notifyObservers(Object stato) {
+        if (!changed) return;
+        for (Observer o : obs) {
+            o.update(this, stato);
+        }
+        changed = false;
+    }
+}
+
+record Persona(String nome, String cognome, String telefono) { }
+
+// 3. CONCRETE SUBJECT: la rubrica osservabile
+class AddrBook extends Subject {
+    private final List<Persona> nomi = new ArrayList<>();
+
+    public void insert(Persona p) {
+        if (nomi.contains(p)) return;
+        nomi.add(p);          // 1. Modifica completamente lo stato
+        setChanged();         // 2. Segna che c'è stata una variazione
+        notifyObservers(nomi);// 3. Notifica solo quando lo stato è consistente!
+    }
+}
+
+// 4. CONCRETE OBSERVER: salva su file ogni volta che la rubrica cambia
+class Store implements Observer {
+    @Override
+    @SuppressWarnings("unchecked")
+    public void update(Subject s, Object stato) {
+        List<Persona> persone = (List<Persona>) stato;
+        System.out.println("[Store] Salvataggio automatico di " + persone.size() + " contatti su file...");
+    }
+}
+
+// CLIENT (configurazione)
+public class MainObserver {
+    public static void main(String[] args) {
+        AddrBook rubrica = new AddrBook();
+        Store salvataggio = new Store();
+
+        rubrica.attach(salvataggio); // Iscrizione dell'osservatore
+
+        rubrica.insert(new Persona("Ada", "Lovelace", "123456")); // Scatta update()!
+        rubrica.insert(new Persona("Alan", "Turing", "789012"));  // Scatta update()!
+    }
+}
+```
+
+###### Tre punti chiave per i quiz d'esame
+1. **Quando usarlo (domanda frequente nei tuoi temi d'esame):** Observer è la risposta giusta quando _"si vuol tenere coerente lo stato di una classe con quello di un'altra classe"_ oppure per _"isolare alcune classi"_ riducendo l'accoppiamento tra sorgente dati e dipendenti.
+2. **Protocollo di aggiornamento coerente:** il `Subject` deve chiamare `notify` **solo dopo** aver completato la modifica dello stato (mai a metà di un'operazione composta), evitando cicli infiniti in cui un `Observer` modifica di nuovo il `Subject` scatenando notifiche ricorsive. Inoltre, ricordarsi di chiamare `detach()` quando un osservatore non serve più evita _memory leak_ (riferimenti attivi che impediscono al Garbage Collector di liberare l'oggetto).
+3. **Collegamento con MVC:** Nel pattern architetturale **MVC (Model–View–Controller)** classico (sezione 9.6), il **Model** svolge il ruolo di `Subject`, mentre **View** e **Controller** implementano `Observer` per reagire automaticamente alle variazioni dei dati senza che il Model conosca la grafica.
+---
+#### CHAIN OF RESPONSABILITY
+La **Chain of Responsibility** è un design pattern comportamentale che serve a **evitare di accoppiare il mittente di una richiesta al suo destinatario, dando a più oggetti la possibilità di gestire la richiesta** lungo una catena collegata.
+
+##### 1. Il problema: un mittente legato rigidamente a chi risponde
+Immagina un sistema di aiuto contestuale in un'interfaccia grafica (l'esempio della sezione 9.7.1) oppure una catena di approvazione spese: l'utente clicca su un `Button` chiedendo aiuto.
+
+- **Senza Chain of Responsibility:** Il bottone deve sapere esplicitamente a quale oggetto rivolgersi se non ha un messaggio proprio (ad esempio `dialogo.mostraAiuto()`, oppure se non c'è il dialogo `finestra.mostraAiuto()`), creando dipendenze rigide e catene di `if/else`.
+    
+- **La soluzione Chain of Responsibility:** Colleghi tutti i potenziali gestori (`Handler`) in una **catena** in cui ciascun elemento conosce **soltanto il proprio successore immediato**. Il mittente (`Client`) invia la richiesta al primo anello della catena: se quell'anello sa gestirla, risponde; altrimenti la inoltra al suo successore, e così via finché qualcuno la tratta o la catena finisce.
+
+##### 2. I tre ruoli del pattern (Figura 9.8)
+- **`Handler`:** l'interfaccia (o classe astratta) comune a tutti gli anelli della catena; dichiara il metodo per gestire la richiesta (`handleRequest()`) e il metodo per collegare il successore (`setNext(Handler)`).
+- **`ConcreteHandler` (es. `Button`, `Text`):** i singoli gestori concreti. Ciascuno conserva un riferimento al successore di tipo `Handler` e implementa la logica: _"se è di mia competenza lo gestisco io, altrimenti lo passo a `next.handleRequest()`"_.
+- **`Client`:** avvia la richiesta invocando `handleRequest()` sul primo `Handler` della catena, senza sapere quale oggetto concreto la soddisferà effettivamente né quanto sia lunga la catena.
+
+###### Diagramma UML
+![[Pasted image 20261129111638.png|439]]
+
+##### 3. Esempio pratico in Java (Aiuto contestuale con `Button` e `Text` della sezione 9.7.1)
+
+Nell'esempio della dispensa, `Button` prova a gestire la richiesta (o la delega direttamente se non ha aiuto specifico) mentre `Text` fornisce assistenza se non ci sono altri successori:
+
+```java
+// 1. HANDLER: contratto comune e collegamento al successore
+interface Handler {
+    void handleRequest();
+    void activate();
+    void setNext(Handler next);
+}
+
+// 2A. CONCRETE HANDLER 1: Bottone (può gestire o inoltrare al successore)
+class Button implements Handler {
+    private Handler next;
+    private final String aiutoSpecifico;
+
+    public Button(Handler next, String aiutoSpecifico) {
+        this.next = next;
+        this.aiutoSpecifico = aiutoSpecifico;
+    }
+
+    @Override
+    public void handleRequest() {
+        if (aiutoSpecifico != null) {
+            System.out.println("Button: " + aiutoSpecifico);
+        } else if (next != null) {
+            next.handleRequest(); // Inoltra al successore lungo la catena
+        } else {
+            System.out.println("Nessun aiuto disponibile.");
+        }
+    }
+
+    @Override
+    public void activate() {
+        System.out.println("Sono un bottone");
+    }
+
+    @Override
+    public void setNext(Handler next) {
+        this.next = next;
+    }
+}
+
+// 2B. CONCRETE HANDLER 2: Testo (anello successivo nella catena)
+class Text implements Handler {
+    private Handler next;
+
+    public Text(Handler next) {
+        this.next = next;
+    }
+
+    @Override
+    public void handleRequest() {
+        if (next != null) {
+            next.handleRequest();
+        } else {
+            System.out.println("Text: assistenza");
+        }
+    }
+
+    @Override
+    public void activate() {
+        System.out.println("Sono un frammento di testo");
+    }
+
+    @Override
+    public void setNext(Handler next) {
+        this.next = next;
+    }
+}
+
+// 3. CLIENT
+public class MainChain {
+    public static void main(String[] args) {
+        Handler testo = new Text(null);
+        // Il bottone non ha un aiuto proprio (null), quindi inoltra a testo
+        Handler bottone = new Button(testo, null);
+
+        bottone.activate();
+        testo.activate();
+
+        bottone.handleRequest(); // Stampa: Text: assistenza
+        bottone.handleRequest(); // Stampa: Text: assistenza
+    }
+}
+```
+
+###### Quattro punti chiave per i quiz d'esame
+1. **Conoscenza locale e tipo a runtime:** Ogni `ConcreteHandler` conosce **solo** il riferimento al successore tramite l'astrazione `Handler`: **non** conosce il tipo concreto a runtime del successore, **non** ha un riferimento a chi lo precede e **non** sa quanti elementi ci siano complessivamente nella catena.
+2. **Molteplicità dei riceventi:** A differenza di una chiamata diretta uno-a-uno, qui i **possibili riceventi sono più di uno** e la catena può essere modificata (inserendo, rimuovendo o riordinando anelli) dinamicamente a runtime.
+3. **Nessuna garanzia di gestione:** Poiché la richiesta scorre finché qualcuno non la intercetta, **non è garantito** che un gestore la tratti: se si arriva in fondo (`next == null`) senza che nessuno abbia risposto, occorre stabilire esplicitamente cosa fare.
+4. **Due modi di progettare il contratto `Handler`:**
+    - **Un metodo per tipo di richiesta** (es. `handleHelp()`, `handlePrint()`): garantisce sicurezza a _compile-time_, ma aggiungere un nuovo tipo di richiesta obbliga a modificare `Handler` e tutte le sue implementazioni.
+    - **Un solo metodo con codice** (es. `handleRequest(int code)`): l'interfaccia resta stabile quando aggiungi nuovi tipi di richieste, ma perdi il controllo del compilatore e un codice non riconosciuto può arrivare fino in fondo senza essere segnalato.
+
+---
+#### COMMAND
+Il design pattern **Command** è un pattern comportamentale che serve a **incapsulare una richiesta (un'azione da eseguire) all'interno di un oggetto autonomo**, disaccoppiando chi attiva l'operazione da chi la esegue realmente e permettendo di **memorizzare, accodare, comporre o annullare (undo/redo)** le azioni.
+
+##### 1. Il problema: pulsanti e menu incollati alle azioni
+Immagina di progettare una barra degli strumenti o un `Menu` con diverse voci (`Salva`, `AggiungiNota`, `CancellaNota`) che devono agire su un oggetto applicativo come un `Calendario`.
+
+- **Senza Command:** La classe `Menu` (o il singolo pulsante) deve conoscere direttamente la classe `Calendario` e chiamare esplicitamente `calendario.aggiungiNota(...)`. In questo modo un pulsante non è riusabile per azioni diverse, non puoi salvare una cronologia delle operazioni fatte dall'utente e non puoi supportare l'annullamento (_Undo_).
+- **La soluzione Command:** Trasformi ogni richiesta in un **oggetto comando** (`ConcreteCommand`) che implementa un contratto unico (`Command`) con il metodo `execute()`. Il comando conserva al suo interno sia il riferimento al destinatario reale (`Receiver`, es. `Calendario`) sia i parametri dell'operazione. Chi scatena l'azione (`Invoker`, es. `Menu`) conosce **solo** l'interfaccia `Command` e si limita a chiamare `comando.execute()` senza sapere che cosa succederà dietro le quinte.
+
+##### 2. I cinque ruoli del pattern (Figura 9.9)
+- **`Command`:** l'interfaccia comune a tutti i comandi; dichiara l'operazione di esecuzione `execute()` (e, se i comandi sono reversibili, anche `unexecute()` / `undo()`).
+- **`ConcreteCommand` (es. `Updater`):** implementa `Command` collegando un'azione specifica a un `Receiver`. Conserva i dati necessari all'operazione (ricevuti in fase di costruzione) e, quando viene chiamato `execute()`, invoca il metodo appropriato sul `Receiver`.
+- **`Receiver` (es. `Calendario`):** l'oggetto che contiene la logica applicativa vera e propria e sa come svolgere il lavoro (`action()`).
+- **`Invoker` (es. `Menu`):** conserva un riferimento a `Command` e attiva la richiesta chiamando `execute()`, ignorando sia la classe concreta del comando sia il `Receiver`.
+- **`Client`:** crea il `Receiver`, istanzia i `ConcreteCommand` configurandoli con il `Receiver` e i dati dell'azione, e li consegna all'`Invoker`.
+
+###### Diagramma UML
+![[Pasted image 20261129112311.png|437]]
+
+##### 3. Esempio pratico in Java (`Menu`, `Calendario` e `Updater` con Undo/Redo)
+Ecco l'esempio della sezione 9.8.2 della dispensa, completo di gestione **Undo/Redo** tramite due pile (_stack_):
+```java
+import java.util.*;
+
+// 1. COMMAND: contratto comune con supporto all'annullamento
+interface Command {
+    void execute();
+    void unexecute();
+}
+
+// 2. RECEIVER: conosce le operazioni reali e le rispettive operazioni inverse
+class Calendario {
+    private final List<String> note = new ArrayList<>();
+
+    public void aggiungiNota(String nota) {
+        note.add(nota);
+        System.out.println("Calendario -> Aggiunta: \"" + nota + "\" | Note attuali: " + note);
+    }
+
+    public void rimuoviNota(String nota) {
+        note.remove(nota);
+        System.out.println("Calendario -> Rimossa:  \"" + nota + "\" | Note attuali: " + note);
+    }
+}
+
+// 3. CONCRETE COMMAND: incapsula la richiesta, il receiver e lo stato per l'undo
+class Updater implements Command {
+    private final Calendario calendario;
+    private final String nota;
+
+    public Updater(Calendario calendario, String nota) {
+        this.calendario = calendario;
+        this.nota = nota;
+    }
+
+    @Override
+    public void execute() {
+        calendario.aggiungiNota(nota);
+    }
+
+    @Override
+    public void unexecute() {
+        calendario.rimuoviNota(nota); // Operazione inversa per l'undo!
+    }
+}
+
+// 4. INVOKER: esegue i comandi e gestisce le pile LIFO di Undo (Su) e Redo (Sr)
+class Menu {
+    private final Deque<Command> stackUndo = new ArrayDeque<>(); // Su
+    private final Deque<Command> stackRedo = new ArrayDeque<>(); // Sr
+
+    public void eseguiComando(Command c) {
+        c.execute();
+        stackUndo.push(c); // Inserisce in cima a Su
+        stackRedo.clear(); // Una nuova azione invalida la cronologia dei redo
+    }
+
+    public void undo() {
+        if (stackUndo.isEmpty()) return;
+        Command c = stackUndo.pop(); // Estrae l'ultimo comando eseguito
+        c.unexecute();               // Esegue l'inversa
+        stackRedo.push(c);           // Lo sposta nella pila Sr
+    }
+
+    public void redo() {
+        if (stackRedo.isEmpty()) return;
+        Command c = stackRedo.pop(); // Estrae l'ultimo comando annullato
+        c.execute();                 // Lo riesegue
+        stackUndo.push(c);           // Lo rimette in Su
+    }
+}
+
+// 5. CLIENT: configura Receiver, Command e Invoker
+public class MainCommand {
+    public static void main(String[] args) {
+        Calendario cal = new Calendario();
+        Menu menu = new Menu();
+
+        // Attenzione: per conservare la cronologia si crea una nuova istanza per ogni comando!
+        menu.eseguiComando(new Updater(cal, "Esame Ingegneria del Software"));
+        menu.eseguiComando(new Updater(cal, "Consegna progetto"));
+
+        menu.undo(); // Annulla "Consegna progetto"
+        menu.redo(); // Ripristina "Consegna progetto"
+    }
+}
+```
+
+###### Quattro punti chiave da ricordare per l'esame
+1. **Regola degli stack Undo ($S_u$) e Redo ($S_r$):**
+    - Quando esegui un nuovo comando $c$: lo inserisci in cima a $S_u$ e **svuoti** $S_r$.
+        
+    - Quando fai **Undo**: estrai $c$ da $S_u$, invochi `unexecute()` e lo inserisci in $S_r$.
+        
+    - Quando fai **Redo**: estrai $c$ da $S_r$, invochi `execute()` e lo reinserisci in $S_u$.
+        
+    - **Mai riutilizzare la stessa istanza** sovrascrivendone i campi per azioni diverse, altrimenti perdi la storia nella pila.
+
+2. **`MacroCommand` (combinazione con Composite):** Poiché ogni richiesta è un oggetto `Command`, puoi creare un `MacroCommand` che implementa `Command` e contiene una `List<Command>`, eseguendo in sequenza un intero gruppo di comandi con una sola chiamata.
+
+3. **Command vs CQS (_Command–Query Separation_):** La CQS è un principio sui metodi (distingue le _query_ che leggono senza effetti collaterali dai _command_ che modificano lo stato); il **pattern Command** invece trasforma l'intera richiesta in un **oggetto** passabile e memorizzabile.
+
+4. **Svantaggio tipico nei quiz d'esame:** L'introduzione di classi comando aggiuntive aumenta il numero di classi e **può penalizzare leggermente le prestazioni a causa dell'indirezione** introdotta tra chi invoca e chi esegue.
+---
+#### MEDIATOR
+Il design pattern **Mediator** è un pattern comportamentale che serve a **incapsulare il modo in cui un insieme di oggetti interagisce**, facendo sì che gli oggetti non comunichino più direttamente tra loro ma passino tutti attraverso un oggetto centrale detto **mediatore**.
+
+##### 1. Il problema: una "ragnatela" di comunicazioni molti-a-molti
+![[Pasted image 20261129114248.png|453]]
+Immagina una finestra di dialogo per la ricerca con diversi controlli grafici: `Category`, `SubCategory`, `Search`, `Ok` e `Cancel`.
+- Quando selezioni una `Category`, la lista `SubCategory` deve aggiornarsi;
+- Quando scrivi nella casella `Search`, se il testo non è valido, il bottone `Ok` deve disabilitarsi;
+- Quando premi `Cancel`, tutti i campi devono svuotarsi.
+
+**Senza Mediator:** Ogni controllo deve mantenere riferimenti diretti a tutti gli altri controlli che deve influenzare, creando una rete fitta di dipendenze **molti-a-molti**. Nessun controllo è facilmente riusabile altrove perché conosce la struttura esatta della finestra in cui si trova.
+
+**La soluzione Mediator:** Rimuovi ogni collegamento diretto tra i singoli controlli (`Colleague`) e introduci un **mediatore** (`ConcreteMediator`). Ciascun controllo conosce **soltanto il mediatore** e lo avvisa quando succede qualcosa (_"sono cambiato"_); è poi il mediatore, che possiede i riferimenti a tutti i partecipanti, a decidere chi altro aggiornare e come. Si passa così da relazioni **molti-a-molti** a relazioni a stella **uno-a-molti** (soddisfacendo la **Legge di Demeter**, poiché ogni classe conosce pochissime altre classi).
+
+###### Diagramma UML
+![[Pasted image 20261129114450.png|533]]
+
+##### 2. I quattro ruoli del pattern (Figura 9.11)
+- **`Mediator` (es. `Central` o `DialogMediator`):** l'interfaccia che dichiara i metodi di notifica o coordinamento invocati dai colleghi (es. `notify(Colleague sender, String event)` oppure `put(...)` / `stop()`).
+- **`ConcreteMediator` (es. `SearchDialogMediator`):** implementa `Mediator`, conserva i riferimenti a tutti i `ConcreteColleague` e centralizza l'intera logica di cooperazione tra di essi.
+- **`Colleague` (es. `Elemento`):** l'interfaccia o classe astratta comune a tutti i componenti collaboranti; mantiene un riferimento al `Mediator`.
+- **`ConcreteColleague` (es. `CategoryBox`, `SubCategoryBox`, `OkButton`):** i singoli componenti applicativi; eseguono il proprio compito specifico e notificano il `Mediator` ogni volta che cambiano stato, senza conoscere gli altri colleghi.
+
+##### 3. Esempio pratico in Java (La finestra di ricerca della sezione 9.9)
+Ecco come i controlli collaborano tramite il mediatore senza mai nominarsi l'un l'altro:
+
+```java
+// 1. MEDIATOR: contratto di comunicazione verso il centro di coordinamento
+interface DialogMediator {
+    void collegaCambiato(Componente sender, String evento);
+}
+
+// 2. COLLEAGUE: classe base che conosce SOLO il Mediator
+abstract class Componente {
+    protected final DialogMediator mediator;
+
+    protected Componente(DialogMediator mediator) {
+        this.mediator = mediator;
+    }
+}
+
+// 3A. CONCRETE COLLEAGUE 1: menu a tendina Categoria
+class CategoryBox extends Componente {
+    private String categoriaSelezionata;
+
+    public CategoryBox(DialogMediator m) { super(m); }
+
+    public void seleziona(String cat) {
+        this.categoriaSelezionata = cat;
+        System.out.println("[Category] Selezionata: " + cat);
+        mediator.collegaCambiato(this, "CATEGORY_CHANGED"); // Avvisa solo il mediatore!
+    }
+
+    public String getCategoria() { return categoriaSelezionata; }
+}
+
+// 3B. CONCRETE COLLEAGUE 2: menu Sottocategoria
+class SubCategoryBox extends Componente {
+    public SubCategoryBox(DialogMediator m) { super(m); }
+
+    public void aggiornaPer(String categoria) {
+        System.out.println("[SubCategory] Caricate sottocategorie per: " + categoria);
+    }
+}
+
+// 3C. CONCRETE COLLEAGUE 3: casella di testo Ricerca
+class SearchField extends Componente {
+    private String testo = "";
+
+    public SearchField(DialogMediator m) { super(m); }
+
+    public void digita(String nuovoTesto) {
+        this.testo = nuovoTesto;
+        System.out.println("[Search] Testo inserito: \"" + testo + "\"");
+        mediator.collegaCambiato(this, "TEXT_CHANGED"); // Avvisa solo il mediatore!
+    }
+
+    public boolean isValido() { return !testo.isBlank(); }
+}
+
+// 3D. CONCRETE COLLEAGUE 4: bottone OK
+class OkButton extends Componente {
+    private boolean abilitato = false;
+
+    public OkButton(DialogMediator m) { super(m); }
+
+    public void setAbilitato(boolean stato) {
+        this.abilitato = stato;
+        System.out.println("[OkButton] Stato abilitato: " + abilitato);
+    }
+}
+
+// 4. CONCRETE MEDIATOR: concentra tutta la logica cooperativa
+class FinestraRicercaMediator implements DialogMediator {
+    private CategoryBox category;
+    private SubCategoryBox subCategory;
+    private SearchField search;
+    private OkButton okButton;
+
+    public void registraControlli(CategoryBox c, SubCategoryBox sc, SearchField s, OkButton ok) {
+        this.category = c;
+        this.subCategory = sc;
+        this.search = s;
+        this.okButton = ok;
+    }
+
+    @Override
+    public void collegaCambiato(Componente sender, String evento) {
+        if (sender == category && "CATEGORY_CHANGED".equals(evento)) {
+            subCategory.aggiornaPer(category.getCategoria());
+        } else if (sender == search && "TEXT_CHANGED".equals(evento)) {
+            okButton.setAbilitato(search.isValido());
+        }
+    }
+}
+
+// CLIENT
+public class MainMediator {
+    public static void main(String[] args) {
+        FinestraRicercaMediator mediatore = new FinestraRicercaMediator();
+
+        CategoryBox cat = new CategoryBox(mediatore);
+        SubCategoryBox sub = new SubCategoryBox(mediatore);
+        SearchField search = new SearchField(mediatore);
+        OkButton ok = new OkButton(mediatore);
+
+        mediatore.registraControlli(cat, sub, search, ok);
+
+        cat.seleziona("Libri");     // Il mediatore aggiorna automaticamente SubCategory
+        search.digita("Design");    // Il mediatore abilita automaticamente OkButton
+        search.digita("   ");       // Il mediatore disabilita automaticamente OkButton
+    }
+}
+```
+
+##### Tre punti chiave per i quiz d'esame (compresi quelli nei tuoi temi!)
+1. **Legge di Demeter e coesione:** Quando usi il Mediator, **ogni singola classe deve conoscere poche classi** (soddisfa la _Legge di Demeter_ perché i colleghi parlano solo con il collaboratore diretto `Mediator` senza navigare catene di oggetti).
+2. **Mediator vs Facade (domanda ricorrente):**
+    - **Facade** semplifica l'accesso **unidirezionale** a un sottosistema esistente (`Client` $\rightarrow$ `Facade` $\rightarrow$ `Sottosistema`), e le classi del sottosistema **non conoscono** la Facade.
+    - **Mediator** coordina una comunicazione **bidirezionale** tra colleghi paritari (`Colleague` $\leftrightarrow$ `Mediator` $\leftrightarrow$ `Colleague`), e i colleghi **conoscono** il Mediator.
+3. **Compromesso (svantaggio):** Il comportamento cooperativo non scompare: viene spostato dai colleghi dentro `ConcreteMediator`, che può diventare una classe complessa, monolitica e specifica di quella particolare schermata/applicazione.
+---
+#### ITERATOR
+- **A cosa serve:** Permette di scorrere gli elementi di una collezione senza esporre la sua struttura interna (array, lista, albero).
+- **Cosa fa:** Estrae la logica di attraversamento in un oggetto dedicato (`Iterator`) con metodi standard come `hasNext()` e `next()`, mantenendo la posizione corrente e permettendo al client di visitare tutti gli elementi nello stesso modo (come fa il ciclo `for-each` in Java).
+
+---
+#### NULL OBJECT
+- **A cosa serve:** Evita continui controlli `if (x != null)` e previene errori di tipo `NullPointerException` quando un collaboratore può essere assente.
+- **Cosa fa:** Sostituisce il riferimento `null` con un oggetto fittizio che implementa la stessa interfaccia dell'oggetto reale ma esegue un'azione neutra ("non fare nulla").
+
+---
+
