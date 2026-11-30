@@ -4,21 +4,19 @@
     "type": "split",
     "children": [
       {
-        "id": "dd950dd2047470b7",
+        "id": "d2bd13a35739b635",
         "type": "tabs",
         "children": [
           {
-            "id": "7c8d53911cc89983",
+            "id": "04d1b292b949971b",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "pdf",
               "state": {
-                "file": "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
-                "mode": "source",
-                "source": false
+                "file": "UNI/Terzo_anno/Embededd System/file_condivisi/14_I2C_MCU_handsout.pdf"
               },
-              "icon": "lucide-file",
-              "title": "Chiarimenti Studio"
+              "icon": "lucide-file-text",
+              "title": "14_I2C_MCU_handsout"
             }
           }
         ]
@@ -182,11 +180,14 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "7c8d53911cc89983",
+  "active": "04d1b292b949971b",
   "lastOpenFiles": [
+    "UNI/Terzo_anno/Embededd System/Lezioni/riprendi da 12_uart.md",
+    "UNI/Terzo_anno/Embededd System/file_condivisi/14_I2C_MCU_handsout.pdf",
+    "UNI/Terzo_anno/Embededd System/file_condivisi/13_ADC_STM32_handsout.pdf",
+    "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.pdf",
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Riassunto_KSP-1.pdf",
-    "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261129114450.png",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261129114248.png",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261129112311.png",
@@ -198,7 +199,6 @@
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261128172700.png",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261128144457.png",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261128144342.png",
-    "UNI/Terzo_anno/Embededd System/file_condivisi/13_ADC_STM32_handsout.pdf",
     "UNI/Terzo_anno/Embededd System/file_condivisi/12_UART_handsout.pdf",
     "UNI/Terzo_anno/Embededd System/file_condivisi/11_DisplayDriver.pdf",
     "UNI/Terzo_anno/IoT/Rielaborazioni/Da Sapere.md",
@@ -207,8 +207,6 @@
     "UNI/Terzo_anno/IoT/C/DisplayBluetooth/test/README",
     "UNI/Terzo_anno/IoT/C/DisplayBluetooth/test",
     "UNI/Terzo_anno/IoT/C/DisplayBluetooth/lib/README",
-    "UNI/Terzo_anno/IoT/C/DisplayBluetooth/lib",
-    "UNI/Terzo_anno/IoT/C/DisplayBluetooth/include/README",
     "UNI/Terzo_anno/Embededd System/Lezioni/6_timer.md",
     "UNI/Terzo_anno/Embededd System/Lezioni/7_display7Segmenti.md",
     "conflict-files-obsidian-git.md",
@@ -230,7 +228,6 @@
     "UNI/Terzo_anno/Embededd System/Lezioni/Piano di studi Terzo Anno.md",
     "UNI/Terzo_anno/TAP/Lezioni/2 Docker.md",
     "UNI/Terzo_anno/Embededd System/2.md",
-    "UNI/Terzo_anno/TAP/Lezioni/1 TAP Introduzione.md",
     "UNI/Secondo_anno/Primo Semestre/Algoritmi e Laboratorio/Senza nome.canvas"
   ]
 }
