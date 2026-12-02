@@ -4,21 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "83e48b5d7557a226",
+        "id": "3fa3faa9fd30c1b7",
         "type": "tabs",
         "children": [
           {
-            "id": "dd0f5bfa100df65c",
+            "id": "b7545d4753ad8c44",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
+                "file": "Terzo_anno/IoT/Rielaborazioni/Link_Slide.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Chiarimenti Studio"
+              "title": "Link_Slide"
             }
           }
         ]
@@ -184,23 +184,24 @@
       "webpage-html-export:Esporta come HTML": false
     }
   },
-  "active": "dd0f5bfa100df65c",
+  "active": "b7545d4753ad8c44",
   "lastOpenFiles": [
+    "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201114051.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201113940.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201113812.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201113723.png",
+    "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/java.md",
+    "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.pdf",
     "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261126123046.png",
     "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261126123042.png",
     "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261125193326.png",
     "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261125185105.png",
-    "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
     "README.md",
     "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261125103922.png",
     "Callouts.md",
     "Terzo_anno/IoT/Rielaborazioni/Da Sapere.md",
     "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261124103116.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261124103005.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261124102923.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261124102913.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261124102434.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261124100458.png",
     "Terzo_anno/IoT/Rielaborazioni/Link_Slide.md",
     "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/studio.pdf",
     "Terzo_anno/IoT/C/zigBee/src/main.cpp",
@@ -211,7 +212,6 @@
     "Terzo_anno/IoT/C/zigBee/lib",
     "Terzo_anno/IoT/C/zigBee/platformio.ini",
     "Terzo_anno/IoT/C/zigBee/test",
-    "Terzo_anno/IoT/C/zigBee/include",
     "conflict-files-obsidian-git.md",
     "Project ideas.md",
     "Terzo_anno/Embededd System/Lezioni/7_display7Segmenti.md",
@@ -231,7 +231,6 @@
     "Terzo_anno/TAP/RepoClonataEsempio/node-bulletin-board/README.md",
     "Terzo_anno/TAP/RepoClonataEsempio/node-bulletin-board/CONTRIBUTING.md",
     "Terzo_anno/TAP/RepoClonataEsempi/node-bulletin-board/bulletin-board-app/readme.md",
-    "Terzo_anno/TAP/RepoClonataEsempi/node-bulletin-board/CONTRIBUTING.md",
     "Senza nome.canvas"
   ]
 }

@@ -650,6 +650,9 @@ public class MainApp {
 - **Vantaggio:** Cambiare l'intera famiglia di prodotti è immediato (basta sostituire l'istanza di `ConcreteFactory` passata al client) ed è facile aggiungere una _nuova famiglia_ (aggiungi una colonna alla griglia, es. `CreatorIta`, senza toccare il resto).
 - **Svantaggio (costo):** Aggiungere un _nuovo tipo di prodotto_ (una nuova riga, es. `Audio`) è oneroso, perché obbliga a modificare l'interfaccia `AbstractFactory` e **tutte** le `ConcreteFactory` esistenti per implementare il nuovo metodo.
 
+###### Diagramma UML di abstract factory
+![[Pasted image 20261201113723.png|496]]
+
 ---
 #### BUILDER
 Il design pattern **Builder** serve a **separare la costruzione di un oggetto complesso dalla sua rappresentazione**, permettendo di assemblarlo **passo dopo passo** prima di consegnarlo definitivo e (spesso) immutabile.
@@ -760,6 +763,9 @@ Usare un costruttore vuoto con i `set...()` funziona, ma comporta **tre consegue
 1. **Perdi l'immutabilità (`final`):** Per poter chiamare `setTitolare(...)` o `setPrezzo(...)` _dopo_ aver fatto `new Biglietto()`, i campi non possono più essere dichiarati `final`. Chiunque abbia un riferimento a quel `Biglietto` potrà modificarne i dati anche in seguito, quando l'oggetto dovrebbe già essere definitivo.
 2. **Stato intermedio inconsistente (oggetto "a metà"):** Tra il momento in cui fai `Biglietto b = new Biglietto();` e il momento in cui chiami l'ultimo setter, esiste in memoria un oggetto incompleto (magari con `titolare == null`) che può già essere passato ad altri metodi o usato per sbaglio prima che la configurazione sia finita (magari c'è un thread che ottiene quell'oggetto quando ancora non ho finito di crearlo).
 3. **Nessun controllo centralizzato in creazione:** Il chiamante può dimenticare di chiamare un setter obbligatorio (es. `setTitolare`) senza ricevere alcun blocco immediato, perché non c'è un punto finale come `getBiglietto()` / `build()` che verifica che tutti i dati richiesti siano presenti prima di consegnare l'oggetto vero e proprio.
+
+###### Diagramma UML di builder
+![[Pasted image 20261201113940.png]]
 
 ---
 #### PROTOTYPE
@@ -1026,7 +1032,7 @@ public class MainAdapter {
 #### FACADE
 Il **Facade** è il secondo pattern strutturale ed è esattamente il contrario di un pannello pieno di levette e manopole: **nasconde la complessità di un intero sottosistema dietro un unico pulsante semplice e ad alto livello**.
 
-#### 1. Il problema: troppe classi e troppe chiamate da coordinare
+##### 1. Il problema: troppe classi e troppe chiamate da coordinare
 Immagina un sottosistema formato da molte classi che svolgono ciascuna un compito specifico — ad esempio, in una biblioteca (l'esempio `Registro` del tuo testo) hai:
 
 - `Soci` (per controllare se un utente è iscritto),
@@ -1038,14 +1044,14 @@ Immagina un sottosistema formato da molte classi che svolgono ciascuna un compit
 
 **La soluzione Facade:** Crei una classe "facciata" (es. `Registro`) che espone al client **poche operazioni semplici orientate al suo obiettivo** (es. `prestaLib(socio, lib)`) e, al proprio interno, orchestra nell'ordine giusto tutte le classi del sottosistema, facendo i vari controlli ecc... .
 
-#### 2. Come funziona e cosa cambia nella struttura
+##### 2. Come funziona e cosa cambia nella struttura
 ![[Pasted image 20261128111117.png|423]]
 
 - **Prima della Facade:** ogni `Client` ha frecce di dipendenza verso tutte le classi interne (`ClassA`, `ClassB`, `ClassC`).
 - **Con la Facade:** i `Client` puntano **solo** a `Facade`, mentre è `Facade` a possedere i riferimenti e a coordinare `ClassA`, `ClassB` e `ClassC`.
 - **Nota importante:** Facade **non nasconde per forza** le classi interne ai client avanzati (chi ha bisogno di funzioni di basso livello può ancora usarle, a meno che non vengano rese private o chiuse in un package/modulo). Inoltre, le classi del sottosistema **non conoscono la Facade**: la comunicazione è a senso unico, dal client verso la facciata e dalla facciata verso il sottosistema.
 
-#### 3. Esempio pratico (dal pdf: `Translator`)
+##### 3. Esempio pratico (dal pdf: `Translator`)
 Guarda, dove `Translator` fa da facciata coordinando due dizionari separati (`English` e `Italian`):
 Il `Translator` espone ai client solo `addEnglish(String)` e `multiPrinting()`, le funzioni delle classi che gestisce invece il client non le vede.
 ```java
@@ -1097,6 +1103,10 @@ Il client chiama solo `translator.addEnglish("Hello")` e `translator.multiPrinti
 1. **Facade vs Adapter:** _Adapter_ serve a **tradurre** un'interfaccia incompatibile in un'altra attesa dal client; _Facade_ non traduce contratti incompatibili, ma **semplifica e unifica** l'accesso a un gruppo di classi già esistenti.
 2. **Facade vs Mediator:** Anche _Mediator_ coordina più oggetti, ma in modo **bidirezionale** tra pari (`Colleague` $\leftrightarrow$ `Mediator` $\leftrightarrow$ `Colleague`, dove i colleghi conoscono il mediatore); _Facade_ invece è **unidirezionale** (`Client` $\rightarrow$ `Facade` $\rightarrow$ `Sottosistema`, dove il sottosistema ignora la facciata).
 3. **Cosa NON fa una Facade:** Una facciata non deve limitarsi a ripubblicare tutti i 14 metodi delle classi interne (altrimenti non semplifica nulla). Inoltre, la sola presenza di una Facade non garantisce automaticamente transazioni atomiche o sicurezza nei thread: quelli richiedono sincronizzazione esplicita.
+
+###### Diagramma UML facade
+![[Pasted image 20261201114051.png|425]]
+
 ---
 #### COMPOSITE
 Il **Composite** serve a rappresentare **gerarchie ad albero parte–tutto** (come file e cartelle, oppure figure semplici e gruppi di figure), permettendo al client di **trattare allo stesso modo un singolo oggetto e un intero contenitore di oggetti**.
