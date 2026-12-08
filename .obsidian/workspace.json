@@ -4,19 +4,21 @@
     "type": "split",
     "children": [
       {
-        "id": "d2bd13a35739b635",
+        "id": "2853d74abf23da99",
         "type": "tabs",
         "children": [
           {
-            "id": "04d1b292b949971b",
+            "id": "f38eb46af08cb3dd",
             "type": "leaf",
             "state": {
-              "type": "pdf",
+              "type": "markdown",
               "state": {
-                "file": "UNI/Terzo_anno/Embededd System/file_condivisi/14_I2C_MCU_handsout.pdf"
+                "file": "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/espressioni_lambda.md",
+                "mode": "source",
+                "source": false
               },
-              "icon": "lucide-file-text",
-              "title": "14_I2C_MCU_handsout"
+              "icon": "lucide-file",
+              "title": "espressioni_lambda"
             }
           }
         ]
@@ -180,13 +182,17 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "04d1b292b949971b",
+  "active": "f38eb46af08cb3dd",
   "lastOpenFiles": [
-    "UNI/Terzo_anno/Embededd System/Lezioni/riprendi da 12_uart.md",
-    "UNI/Terzo_anno/Embededd System/file_condivisi/14_I2C_MCU_handsout.pdf",
-    "UNI/Terzo_anno/Embededd System/file_condivisi/13_ADC_STM32_handsout.pdf",
-    "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.pdf",
+    "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
+    "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201114051.png",
+    "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201113940.png",
+    "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201113812.png",
+    "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201113723.png",
+    "UNI/Terzo_anno/Embededd System/file_condivisi/14_I2C_MCU_handsout.pdf",
+    "UNI/Terzo_anno/Embededd System/Lezioni/riprendi da 12_uart.md",
+    "UNI/Terzo_anno/Embededd System/file_condivisi/13_ADC_STM32_handsout.pdf",
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Riassunto_KSP-1.pdf",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261129114450.png",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261129114248.png",
@@ -195,10 +201,6 @@
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Riassunto KS PARTI MANCANTI (fare da slide).md",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261129110312.png",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261129104922.png",
-    "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261129103333.png",
-    "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261128172700.png",
-    "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261128144457.png",
-    "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261128144342.png",
     "UNI/Terzo_anno/Embededd System/file_condivisi/12_UART_handsout.pdf",
     "UNI/Terzo_anno/Embededd System/file_condivisi/11_DisplayDriver.pdf",
     "UNI/Terzo_anno/IoT/Rielaborazioni/Da Sapere.md",
