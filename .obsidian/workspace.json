@@ -20,8 +20,21 @@
               "icon": "lucide-file",
               "title": "espressioni_lambda"
             }
+          },
+          {
+            "id": "d5a724705aabf93f",
+            "type": "leaf",
+            "state": {
+              "type": "pdf",
+              "state": {
+                "file": "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.pdf"
+              },
+              "icon": "lucide-file-text",
+              "title": "Chiarimenti Studio"
+            }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -182,8 +195,11 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "f38eb46af08cb3dd",
+  "active": "3216613356f858dc",
   "lastOpenFiles": [
+    "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Metriche - Bianco e nero.pdf",
+    "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/espressioni_lambda.pdf",
+    "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/espressioni_lambda.md",
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.pdf",
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
     "UNI/Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201114051.png",
@@ -208,7 +224,6 @@
     "UNI/Terzo_anno/IoT/C/DisplayBluetooth/src/main.cpp",
     "UNI/Terzo_anno/IoT/C/DisplayBluetooth/test/README",
     "UNI/Terzo_anno/IoT/C/DisplayBluetooth/test",
-    "UNI/Terzo_anno/IoT/C/DisplayBluetooth/lib/README",
     "UNI/Terzo_anno/Embededd System/Lezioni/6_timer.md",
     "UNI/Terzo_anno/Embededd System/Lezioni/7_display7Segmenti.md",
     "conflict-files-obsidian-git.md",
@@ -229,7 +244,6 @@
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/java.md",
     "UNI/Terzo_anno/Embededd System/Lezioni/Piano di studi Terzo Anno.md",
     "UNI/Terzo_anno/TAP/Lezioni/2 Docker.md",
-    "UNI/Terzo_anno/Embededd System/2.md",
     "UNI/Secondo_anno/Primo Semestre/Algoritmi e Laboratorio/Senza nome.canvas"
   ]
 }
