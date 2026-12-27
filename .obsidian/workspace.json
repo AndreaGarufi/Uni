@@ -4,19 +4,19 @@
     "type": "split",
     "children": [
       {
-        "id": "a3181ec673c0c2a8",
+        "id": "aafe489d716c3d6f",
         "type": "tabs",
         "children": [
           {
-            "id": "bf3746b1faa27646",
+            "id": "66413ab344dbbc9d",
             "type": "leaf",
             "state": {
               "type": "pdf",
               "state": {
-                "file": "UNI/Terzo_anno/Embededd System/file_condivisi/17_StartupSTM32_handsout.pdf"
+                "file": "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.pdf"
               },
               "icon": "lucide-file-text",
-              "title": "17_StartupSTM32_handsout"
+              "title": "Chiarimenti Studio"
             }
           }
         ]
@@ -180,11 +180,11 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "bf3746b1faa27646",
+  "active": "66413ab344dbbc9d",
   "lastOpenFiles": [
+    "UNI/Terzo_anno/Embededd System/file_condivisi/17_StartupSTM32_handsout.pdf",
     "UNI/Terzo_anno/Embededd System/file_condivisi/16_ClockSTM32_handsout.pdf",
     "UNI/Terzo_anno/Embededd System/Lezioni/riprendi da 12_uart.md",
-    "UNI/Terzo_anno/Embededd System/file_condivisi/17_StartupSTM32_handsout.pdf",
     "UNI/Terzo_anno/Embededd System/file_condivisi/15_CAN_handsout.pdf",
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.pdf",
     "UNI/Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Metriche - Bianco e nero.pdf",
