@@ -1325,3 +1325,87 @@ La libreria può gestire fino a 8 frame in coda prima di iniziare a scartarli.
 Vediamo un esempio di codice che manda dei messaggi ogni volta che si preme il Bt1:
 ![[Terzo_anno/IoT/C/ZigBee/src/main.cpp]]
 
+---
+
+# **LPWAN - Low Power Wide Area Network** 
+Questa tipologia di comunicazioni è adatta a dispostivi che mandano pochi byte, poche volte ogni ora da chilometri di distanza, e che solitamente sono a batteria.
+
+- **Vantaggi**
+	- *Range* -> possono coprire anche 2-15 Km come distanza di comunicazione.
+	- *Pacchetto dati* -> 10-50 Byte per ogni pacchetto mandato, che comunque viene mandato di rado.
+	- *Basso consumo* -> Il dispositivo sta in sleep mode per la maggior parte del tempo, e si sveglia solo per trasmettere per pochi millisecondi.
+
+- **Svantaggi**
+	- *Low data rate* -> niente immagini o audio.
+	- *Ostacoli* -> il range è molto lungo, ma dipende molto anche dagli ostacoli che il segnale incontra, colline, palazzi e al contrario pianura e mare che invece ostacolano poco.
+	- *Comunicazione quasi unidirezionale* -> di solito è solo il dispositivo a comunicare con il gateway e non il contrario.
+
+![[Pasted image 20261227111414.png]]
+
+![[Pasted image 20261227111547.png]]
+
+---
+##### LoRa - Long Range Protocol 
+LoRa in se per sé rappresenta il livello fisico e usa le frequenze da 863 MHz a 928 a seconda degli standard di varie regioni del mondo.
+*LoRa è diverso da LoRaWAN* -> LoRa si occupa del livello fisico mentre LoRaWAN gestiste il livello MAC e network.
+
+![[Pasted image 20261227113855.png|316]]
+
+---
+##### Modellazione del segnale
+Possiamo modellare il segnale emesso dal mittente a seconda dei nostri bisogni entro un certo range, possiamo infatti scegliere se andare lontano con un segnale robusto che ci permette di aumentare la distanza di comunicazione a discapito un po' del bit rate, oppure possiamo scegliere se andare più veloci aumentando il bit rate ma diminuendo la distanza percorsa.
+
+Introduciamo lo *spread factor*, SF, che rappresenta la *rapidità con cui la frequenza del segnale cambia nel tempo*
+
+![[Pasted image 20261227115933.png]]
+
+Nel primo caso SF7 vediamo che il tempo per trasmettere un simbolo (che è una parte del pacchetto) è di 1 ms quindi abbiamo un bit rate più alto rispetto a SF12 che ne impiega 33 per mandare lo stesso simbolo, ma con SF12 guadagniamo in potenza di segnale e quindi distanza di copertura.
+
+*Ogni volta che si aumenta di 1 SF* *il* *simbolo impiega il doppio del tempo ad essere trasmesso* (ovviamente non il tempo di volo che quello è sempre uguale, ma volgarmente possiamo dire che è il tempo in cui il simbolo "esce dall'antenna"). *Occupando il doppio del tempo consumiamo più batteria ed occupo il canale più a lungo e la velocità di trasmissione si dimezza ma si guadagna 2.5 dB di sensibilità da parte del ricevitore.*
+
+Simboli trasmessi con SF diversi tra loro quasi non interferiscono tra di loro e quindi possono condividere lo stesso canale senza distruggersi a vicenda.
+
+Introduciamo la *Bandwidth* che varia da 125-250-500 KHz:
+E' la larghezza di banda ovvero l'intervallo di frequenze in cui il segnale si sposta.
+*Se si raddoppia la banda il pacchetto impiega metà del tempo per essere trasmesso ma perdo 3 dB di sensibilità al ricevitore.*
+
+Introduciamo il *Coding Rate* 
+E' il parametro di correzione degli errori in avanti (Forward Error Correction), aggiunge bit di ridondanza ai dati utili per permettere al ricevitore di recuperare eventuali errori dovuti a interferenze
+In base alla modalità scelta ad ogni 4 bits di dati ne vengono trasmessi 5,6,7 oppure 8. Variando la ridondanza quindi miglioro le possibilità che il pacchetto possa essere corretto ma rallento la trasmissione perché "spreco bit", in LoRaWAN il valore standard è fissato a 4/5 quindi ogni 4 bit 1 di ridondanza.
+
+Vediamo delle formule:
+
+Il tempo del simbolo in base all'SF utilizzato e alla Bandwidth scelta
+$$T_s = \frac{2^{SF}}{BW}$$
+
+Il bit rate al secondo
+$$R_b = SF \cdot \frac{BW}{2^{SF}} \cdot \frac{4}{4 + CR}$$
+
+Sensibilità del ricevitore
+$$S \approx -174 + 10 \cdot \log_{10}(BW) + NF + SNR$$
+
+Indica la potenza minima (in dBm) che un segnale deve avere per essere ricevuto correttamente:
+- **$-174$:** è il rumore termico di fondo (in dBm/Hz) a temperatura ambiente.
+- **$10 \cdot \log_{10}(BW)$:** converte la banda (in Hz) in dB (più è larga, più rumore entra).
+- **$NF$ (Noise Figure):** il rumore introdotto dall'elettronica del ricevitore (di solito ~6 dB nei chip LoRa).
+- **$SNR$ (Signal-to-Noise Ratio):** il rapporto segnale-rumore minimo richiesto dalla demodulazione (in LoRa è **negativo**, es. $-20\text{ dB}$ per SF12, il che permette di ricevere segnali più deboli del rumore stesso). Con SF12 e 125 kHz si arriva a circa **$-137\text{ dBm}$**.
+
+
+Vediamo quindi una tabella con i vari SF:
+![[Pasted image 20261227121927.png|633]]
+
+Questo simulatore fa capire quanta differenza fa nell'effettivo il cambio dei parametri
+![[simulatore_interattivo_lora.html]]
+
+---
+
+Esiste un meccanismo chiamato **ADR - Adaptive Data Rate**, che permette di ottimizzare in tempo reale lo spread factor di ciascun dispositivo per massimizzare la durata della batteria e ridurre l'occupazione del canale.
+
+Flusso di funzionamento:
+![[Pasted image 20261227145850.png]]
+
+1) Il dispositivo attiva il bit ADR nei pacchetti che manda al server (uplink)
+2) Il server raccoglie e memorizza il rapporto segnale-rumore (SNR) degli ultimi 20 uplink ricevuti da quel nodo
+3) prende il valore migliore degli ultimi 20 (`SNRmax`), sottrae la soglia minima richiesta dall'attuale Spread Factor (`SNRreq`) e toglie un margine di sicurezza di **10 dB** (per assorbire piccole variazioni del canale)
+4) se c'è margine da sfruttare, il server invia un comando di downlink (`LinkADRReq`) ordinando al nodo di cambiare Data Rate (SF) e/o potenza di trasmissione
+

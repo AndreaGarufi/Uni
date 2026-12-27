@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulatore Interattivo Modulazione LoRa</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        lora: {
+                            amber: '#f59e0b',
+                            cyan: '#06b6d4',
+                            dark: '#090d16',
+                            card: '#111827',
+                            border: '#1f2937'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #f3f4f6;
+        }
+        /* Custom Range Slider Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #1f2937;
+            border-radius: 9999px;
+            outline: none;
+            transition: background 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid #090d16;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .slider-amber::-webkit-slider-thumb {
+            background: #f59e0b;
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);
+        }
+        .slider-cyan::-webkit-slider-thumb {
+            background: #06b6d4;
+            box-shadow: 0 0 12px rgba(6, 182, 212, 0.6);
+        }
+        .slider-emerald::-webkit-slider-thumb {
+            background: #10b981;
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+        }
+        .slider-amber::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 3px solid #090d16;
+            cursor: pointer;
+        }
+        .slider-cyan::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #06b6d4;
+            border: 3px solid #090d16;
+            cursor: pointer;
+        }
+        .slider-emerald::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 3px solid #090d16;
+            cursor: pointer;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <!-- Header -->
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 pb-6 border-b border-gray-800/80">
+            <div>
+                <div class="flex items-center gap-3 mb-1">
+                    <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+                        </svg>
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                        Simulatore <span class="text-amber-400">LoRa</span> PHY
+                    </h1>
+                </div>
+                <p class="text-sm text-gray-400">
+                    Dashboard interattiva per esplorare il compromesso tra <span class="text-cyan-400 font-medium">velocità (bit rate)</span>, <span class="text-amber-400 font-medium">sensibilità / portata</span> e <span class="text-emerald-400 font-medium">ridondanza</span>.
+                </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono bg-gray-900/90 border border-gray-800 px-3.5 py-2 rounded-xl text-gray-300 self-start sm:self-auto">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>EU868 · Tx 14 dBm · NF 6 dB · Payload 20 B</span>
+            </div>
+        </header>
+
+        <!-- Controls Panel (Horizontal Sliders) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-8">
+            <!-- Spreading Factor Slider -->
+            <div class="bg-[#111827]/90 border border-gray-800 rounded-2xl p-5 shadow-lg hover:border-amber-500/40 transition-colors">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <label for="sfSlider" class="text-sm font-semibold text-gray-200 flex items-center gap-2">
+                            Spreading Factor (SF)
+                        </label>
+                        <p class="text-xs text-gray-500">Durata del singolo chirp / simbolo</p>
+                    </div>
+                    <span id="sfBadge" class="font-mono text-lg font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-xl">
+                        SF7
+                    </span>
+                </div>
+                <input id="sfSlider" type="range" min="7" max="12" step="1" value="7" class="slider-amber my-3">
+                <div class="flex justify-between text-[11px] font-mono text-gray-500 mt-1">
+                    <span>SF7</span><span>SF8</span><span>SF9</span><span>SF10</span><span>SF11</span><span>SF12</span>
+                </div>
+            </div>
+
+            <!-- Bandwidth Slider -->
+            <div class="bg-[#111827]/90 border border-gray-800 rounded-2xl p-5 shadow-lg hover:border-cyan-500/40 transition-colors">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <label for="bwSlider" class="text-sm font-semibold text-gray-200 flex items-center gap-2">
+                            Bandwidth (BW)
+                        </label>
+                        <p class="text-xs text-gray-500">Larghezza di banda dello sweep</p>
+                    </div>
+                    <span id="bwBadge" class="font-mono text-lg font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 rounded-xl">
+                        125 kHz
+                    </span>
+                </div>
+                <input id="bwSlider" type="range" min="0" max="2" step="1" value="0" class="slider-cyan my-3">
+                <div class="flex justify-between text-[11px] font-mono text-gray-500 mt-1">
+                    <span>125 kHz</span><span>250 kHz</span><span>500 kHz</span>
+                </div>
+            </div>
+
+            <!-- Coding Rate Slider -->
+            <div class="bg-[#111827]/90 border border-gray-800 rounded-2xl p-5 shadow-lg hover:border-emerald-500/40 transition-colors">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <label for="crSlider" class="text-sm font-semibold text-gray-200 flex items-center gap-2">
+                            Coding Rate (CR)
+                        </label>
+                        <p class="text-xs text-gray-500">Ridondanza FEC (correzione errori)</p>
+                    </div>
+                    <span id="crBadge" class="font-mono text-lg font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-xl">
+                        4/5
+                    </span>
+                </div>
+                <input id="crSlider" type="range" min="1" max="4" step="1" value="1" class="slider-emerald my-3">
+                <div class="flex justify-between text-[11px] font-mono text-gray-500 mt-1">
+                    <span>4/5</span><span>4/6</span><span>4/7</span><span>4/8</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Real-Time Metrics Grid -->
+        <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
+            <!-- Symbol Time -->
+            <div class="bg-[#111827]/80 border border-gray-800 rounded-2xl p-4">
+                <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Tempo Simbolo (Ts)</p>
+                <p id="tsValue" class="font-mono text-xl sm:text-2xl font-bold text-white">1.024 ms</p>
+                <p class="text-[11px] text-gray-500 mt-1 font-mono">2^SF / BW</p>
+            </div>
+
+            <!-- Bit Rate -->
+            <div class="bg-[#111827]/80 border border-cyan-500/30 rounded-2xl p-4">
+                <p class="text-[11px] uppercase tracking-wider text-cyan-400 font-semibold mb-1">Bit Rate (Rb)</p>
+                <p id="rbValue" class="font-mono text-xl sm:text-2xl font-bold text-cyan-300">5.47 kbps</p>
+                <p id="chipsInfo" class="text-[11px] text-gray-400 mt-1 font-mono">128 chip/simbolo</p>
+            </div>
+
+            <!-- Sensitivity -->
+            <div class="bg-[#111827]/80 border border-amber-500/30 rounded-2xl p-4">
+                <p class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold mb-1">Sensibilità (S)</p>
+                <p id="sensValue" class="font-mono text-xl sm:text-2xl font-bold text-amber-300">-124.5 dBm</p>
+                <p id="snrInfo" class="text-[11px] text-gray-400 mt-1 font-mono">SNR min: -7.5 dB</p>
+            </div>
+
+            <!-- Link Budget -->
+            <div class="bg-[#111827]/80 border border-gray-800 rounded-2xl p-4">
+                <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Link Budget</p>
+                <p id="lbValue" class="font-mono text-xl sm:text-2xl font-bold text-white">138.5 dB</p>
+                <p class="text-[11px] text-gray-500 mt-1 font-mono">Tx 14 dBm - S</p>
+            </div>
+
+            <!-- Airtime -->
+            <div class="bg-[#111827]/80 border border-gray-800 rounded-2xl p-4">
+                <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Airtime (20 B)</p>
+                <p id="airtimeValue" class="font-mono text-xl sm:text-2xl font-bold text-emerald-300">56.58 ms</p>
+                <p class="text-[11px] text-gray-500 mt-1 font-mono">Preambolo 8 sym</p>
+            </div>
+
+            <!-- Range Estimates -->
+            <div class="bg-[#111827]/80 border border-gray-800 rounded-2xl p-4 col-span-2 md:col-span-1">
+                <p class="text-[11px] uppercase tracking-wider text-gray-400 font-semibold mb-1">Copertura Stimata</p>
+                <div class="space-y-1 mt-1">
+                    <div class="flex items-center justify-between text-xs font-mono">
+                        <span class="text-gray-400">Urbano:</span>
+                        <span id="rangeUrban" class="font-bold text-amber-300">~1.4 km</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs font-mono">
+                        <span class="text-gray-400">Rurale:</span>
+                        <span id="rangeRural" class="font-bold text-cyan-300">~5.2 km</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Visualizers -->
+        <section class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
+            <!-- Canvas 1: Chirp Spectrogram & Real Waveform -->
+            <div class="bg-[#111827]/90 border border-gray-800 rounded-2xl p-5 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-semibold text-white">Spettrogramma Chirp e Onda Reale</h2>
+                        <p class="text-xs text-gray-400">Nota come la pendenza in frequenza e la densità delle oscillazioni cambiano con SF e BW.</p>
+                    </div>
+                    <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-gray-800 text-amber-300 border border-gray-700" id="chirpLabel">
+                        Ts = 1.02 ms · BW = 125 kHz
+                    </span>
+                </div>
+                <div class="rounded-xl overflow-hidden bg-[#090d16] border border-gray-800/90">
+                    <canvas id="chirpCanvas" height="320"></canvas>
+                </div>
+            </div>
+
+            <!-- Canvas 2: Trade-off Chart (Bit Rate vs Range) -->
+            <div class="bg-[#111827]/90 border border-gray-800 rounded-2xl p-5 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base font-semibold text-white">Trade-off Velocità vs Portata (SF7 – SF12)</h2>
+                        <p class="text-xs text-gray-400">Posizione attuale evidenziata rispetto a tutti gli Spreading Factor alla BW e CR selezionati.</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-[11px] font-mono">
+                        <span class="flex items-center gap-1.5 text-cyan-400"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-400"></span>Bit Rate</span>
+                        <span class="flex items-center gap-1.5 text-amber-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Range Rurale</span>
+                    </div>
+                </div>
+                <div class="rounded-xl overflow-hidden bg-[#090d16] border border-gray-800/90">
+                    <canvas id="tradeoffCanvas" height="320"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Educational Legend -->
+        <section class="bg-[#111827]/70 border border-gray-800/90 rounded-2xl p-5 sm:p-6">
+            <h3 class="text-sm font-semibold uppercase tracking-wider text-gray-300 mb-4 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Guida rapida al compromesso (Trade-off)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs sm:text-sm text-gray-400 leading-relaxed">
+                <div class="border-l-2 border-amber-500/70 pl-4">
+                    <p class="font-semibold text-amber-300 mb-1">Spreading Factor (SF7 … SF12)</p>
+                    <p>Ogni <strong class="text-gray-200">+1 SF</strong> raddoppia la durata del simbolo, dimezza il bit rate e migliora la sensibilità di circa <strong class="text-gray-200">2.5 dB</strong>. Permette di decodificare segnali molto deboli (sotto il rumore termico) a scapito di airtime e consumo di batteria.</p>
+                </div>
+                <div class="border-l-2 border-cyan-500/70 pl-4">
+                    <p class="font-semibold text-cyan-300 mb-1">Bandwidth (125 · 250 · 500 kHz)</p>
+                    <p>Raddoppiare la banda <strong class="text-gray-200">dimezza l'airtime</strong> e raddoppia il bit rate, ma fa entrare più rumore di fondo causando una perdita di <strong class="text-gray-200">3 dB di sensibilità</strong>. In Europa (EU868 LoRaWAN) si usa quasi sempre 125 kHz.</p>
+                </div>
+                <div class="border-l-2 border-emerald-500/70 pl-4">
+                    <p class="font-semibold text-emerald-300 mb-1">Coding Rate (4/5 … 4/8)</p>
+                    <p>Aggiunge bit di ridondanza (<em class="text-gray-300">Forward Error Correction</em>): ogni 4 bit di dati reali vengono inviati da 5 a 8 bit. Aumenta l'affidabilità contro interferenze, ma allunga leggermente la durata del pacchetto.</p>
+                </div>
+            </div>
+            <p class="text-[11px] text-gray-500 mt-4 pt-3 border-t border-gray-800/80 font-mono">
+                * Nota: Le distanze di copertura sono stime indicative basate su un modello Log-Distance Path Loss a 868 MHz (esponente n=3.5 urbano, n=2.45 rurale/LoS con TX 14 dBm e margini reali). Gli ostacoli fisici, l'altezza delle antenne e le interferenze locali influenzano fortemente il risultato reale.
+            </p>
+        </section>
+    </div>
+
+    <script>
+        // Standard LoRa Parameters
+        const BANDWIDTHS = [125000, 250000, 500000]; // Hz
+        const SNR_MIN = {
+            7: -7.5,
+            8: -10.0,
+            9: -12.5,
+            10: -15.0,
+            11: -17.5,
+            12: -20.0
+        };
+        const TX_POWER_DBM = 14.0;
+        const NOISE_FIGURE_DB = 6.0;
+        const PAYLOAD_BYTES = 20;
+        const PREAMBLE_LEN = 8;
+
+        // DOM References
+        const sfSlider = document.getElementById('sfSlider');
+        const bwSlider = document.getElementById('bwSlider');
+        const crSlider = document.getElementById('crSlider');
+
+        const sfBadge = document.getElementById('sfBadge');
+        const bwBadge = document.getElementById('bwBadge');
+        const crBadge = document.getElementById('crBadge');
+
+        const tsValue = document.getElementById('tsValue');
+        const rbValue = document.getElementById('rbValue');
+        const chipsInfo = document.getElementById('chipsInfo');
+        const sensValue = document.getElementById('sensValue');
+        const snrInfo = document.getElementById('snrInfo');
+        const lbValue = document.getElementById('lbValue');
+        const airtimeValue = document.getElementById('airtimeValue');
+        const rangeUrban = document.getElementById('rangeUrban');
+        const rangeRural = document.getElementById('rangeRural');
+        const chirpLabel = document.getElementById('chirpLabel');
+
+        const chirpCanvas = document.getElementById('chirpCanvas');
+        const chirpCtx = chirpCanvas.getContext('2d');
+        const tradeoffCanvas = document.getElementById('tradeoffCanvas');
+        const tradeoffCtx = tradeoffCanvas.getContext('2d');
+
+        // Official LoRa Physics Calculations
+        function computeLoRaMetrics(sf, bwHz, cr) {
+            const chips = Math.pow(2, sf);
+            const tsSec = chips / bwHz;
+            const tsMs = tsSec * 1000;
+
+            // Bit rate: Rb = SF * (BW / 2^SF) * (4 / (4 + CR))
+            const rbBps = sf * (bwHz / chips) * (4 / (4 + cr));
+
+            // Receiver sensitivity: S = -174 + 10*log10(BW) + NF + SNR
+            const snr = SNR_MIN[sf];
+            const sensitivity = -174 + 10 * Math.log10(bwHz) + NOISE_FIGURE_DB + snr;
+
+            // Link Budget (EU868 max ERP ~14 dBm)
+            const linkBudget = TX_POWER_DBM - sensitivity;
+
+            // Packet Airtime (Semtech standard formula, explicit header, CRC enabled)
+            const de = (sf >= 11 && bwHz === 125000) ? 1 : 0; // Low Data Rate Optimization
+            const ih = 0; // Explicit header
+            const crc = 1; // CRC on
+            const tPreambleMs = (PREAMBLE_LEN + 4.25) * tsMs;
+            const payloadTerm = Math.ceil(
+                (8 * PAYLOAD_BYTES - 4 * sf + 28 + 16 * crc - 20 * ih) / (4 * (sf - 2 * de))
+            ) * (cr + 4);
+            const nPayload = 8 + Math.max(payloadTerm, 0);
+            const airtimeMs = tPreambleMs + nPayload * tsMs;
+
+            // Log-Distance Path Loss estimation at 868 MHz
+            // FSPL(d0=1m) ~ 31.2 dB at 868 MHz. Adding realistic fade/antenna margin.
+            const fspl1m = 31.2;
+            const urbanDistM = Math.pow(10, (linkBudget - fspl1m - 18) / (10 * 3.5));
+            const ruralDistM = Math.pow(10, (linkBudget - fspl1m - 10) / (10 * 2.45));
+
+            return {
+                sf,
+                bwHz,
+                cr,
+                chips,
+                tsMs,
+                rbBps,
+                snr,
+                sensitivity,
+                linkBudget,
+                airtimeMs,
+                urbanKm: Math.min(urbanDistM / 1000, 15),
+                ruralKm: Math.min(ruralDistM / 1000, 45)
+            };
+        }
+
+        function formatBitRate(bps) {
+            if (bps >= 1000) return `${(bps / 1000).toFixed(2)} kbps`;
+            return `${Math.round(bps)} bps`;
+        }
+
+        function formatTime(ms) {
+            if (ms >= 1000) return `${(ms / 1000).toFixed(2)} s`;
+            return `${ms.toFixed(ms < 10 ? 2 : 1)} ms`;
+        }
+
+        // Responsive Canvas resizing helper
+        function syncCanvasSize(canvas, heightCss = 320) {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const width = Math.max(300, Math.floor(rect.width));
+            canvas.width = width * dpr;
+            canvas.height = heightCss * dpr;
+            canvas.style.height = heightCss + 'px';
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { width, height: heightCss };
+        }
+
+        // Draw Canvas 1: Chirp Spectrogram & Real Waveform
+        function drawChirpCanvas(m) {
+            const { width, height } = syncCanvasSize(chirpCanvas, 320);
+            const ctx = chirpCtx;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Background subtle grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < width; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < height; y += 32) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            const padL = 52;
+            const padR = 20;
+            const plotW = width - padL - padR;
+
+            // Normalized duration scale (SF12 at 125 kHz fills ~92% of width, SF7 fills much less)
+            const maxRefTs = Math.pow(2, 12) / 125000 * 1000; // 32.768 ms
+            // Use logarithmic-assisted scaling so SF7 is still clearly visible alongside SF12
+            const normDuration = Math.pow(m.tsMs / maxRefTs, 0.48);
+            const chirpW = Math.max(55, plotW * Math.min(0.96, normDuration));
+
+            // Normalized bandwidth height (125k -> 45%, 250k -> 70%, 500k -> 95%)
+            const bwFactor = m.bwHz === 125000 ? 0.50 : (m.bwHz === 250000 ? 0.72 : 0.94);
+
+            // --- TOP HALF: Spectrogram (Frequency vs Time) ---
+            const specTop = 26;
+            const specH = 112;
+            const specBottom = specTop + specH;
+
+            // Axes
+            ctx.strokeStyle = '#374151';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(padL, specTop);
+            ctx.lineTo(padL, specBottom);
+            ctx.lineTo(width - padR, specBottom);
+            ctx.stroke();
+
+            // Labels
+            ctx.fillStyle = '#9ca3af';
+            ctx.font = '11px Inter, sans-serif';
+            ctx.fillText('Frequenza (kHz)', padL + 8, specTop + 12);
+            ctx.fillText('t = 0', padL - 10, specBottom + 14);
+            ctx.font = '10px JetBrains Mono, monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText('f max', padL - 6, specBottom - specH * bwFactor + 4);
+            ctx.fillText('f min', padL - 6, specBottom - 2);
+            ctx.textAlign = 'left';
+
+            // Chirp Sweep Line
+            const yStart = specBottom - 4;
+            const yEnd = specBottom - specH * bwFactor;
+            const grad = ctx.createLinearGradient(padL, yStart, padL + chirpW, yEnd);
+            grad.addColorStop(0, '#06b6d4');
+            grad.addColorStop(1, '#f59e0b');
+
+            // Subtle fill under chirp
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.08)';
+            ctx.beginPath();
+            ctx.moveTo(padL, yStart);
+            ctx.lineTo(padL + chirpW, yEnd);
+            ctx.lineTo(padL + chirpW, yStart);
+            ctx.closePath();
+            ctx.fill();
+
+            // Main chirp line
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(padL, yStart);
+            ctx.lineTo(padL + chirpW, yEnd);
+            ctx.stroke();
+
+            // Duration marker line
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padL + chirpW, yEnd);
+            ctx.lineTo(padL + chirpW, height - 28);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Duration badge on spectrogram
+            ctx.fillStyle = '#f59e0b';
+            ctx.font = 'bold 11px JetBrains Mono, monospace';
+            const durText = `Ts ≈ ${m.tsMs.toFixed(2)} ms`;
+            const textX = Math.min(padL + chirpW + 8, width - padR - 90);
+            ctx.fillText(durText, textX, specTop + 26);
+
+            // --- BOTTOM HALF: Real Time-Domain Waveform s(t) ---
+            const waveCenterY = 232;
+            const waveAmp = 42;
+
+            ctx.fillStyle = '#9ca3af';
+            ctx.font = '11px Inter, sans-serif';
+            ctx.fillText('Segnale fisico s(t) nel tempo (oscillazioni sempre più fitte)', padL + 8, 176);
+
+            // Zero line
+            ctx.strokeStyle = '#374151';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padL, waveCenterY);
+            ctx.lineTo(width - padR, waveCenterY);
+            ctx.stroke();
+
+            // Chirp Sinusoid: phase(u) = 2*pi * (f0*u + 0.5*k*u^2)
+            const waveGrad = ctx.createLinearGradient(padL, waveCenterY, padL + chirpW, waveCenterY);
+            waveGrad.addColorStop(0, '#06b6d4');
+            waveGrad.addColorStop(1, '#f59e0b');
+            ctx.strokeStyle = waveGrad;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            const samples = Math.max(180, Math.floor(chirpW * 2));
+            const fStartCycles = 2.0;
+            const fEndCycles = fStartCycles + (10 + (m.bwHz / 125000) * 8) * (0.65 + normDuration * 0.65);
+
+            for (let i = 0; i <= samples; i++) {
+                const u = i / samples;
+                const x = padL + u * chirpW;
+                const phase = 2 * Math.PI * (fStartCycles * u + 0.5 * (fEndCycles - fStartCycles) * u * u);
+                const y = waveCenterY - Math.sin(phase) * waveAmp;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Flat zero tail after chirp ends
+            if (padL + chirpW < width - padR) {
+                ctx.strokeStyle = 'rgba(107, 114, 128, 0.35)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(padL + chirpW, waveCenterY);
+                ctx.lineTo(width - padR, waveCenterY);
+                ctx.stroke();
+            }
+
+            // Bottom axis label
+            ctx.fillStyle = '#6b7280';
+            ctx.font = '11px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('Tempo (t) →', width - padR, height - 12);
+            ctx.textAlign = 'left';
+        }
+
+        // Draw Canvas 2: Trade-off Chart (Bit Rate bars vs Rural Range line across SF7..SF12)
+        function drawTradeoffCanvas(current) {
+            const { width, height } = syncCanvasSize(tradeoffCanvas, 320);
+            const ctx = tradeoffCtx;
+
+            ctx.clearRect(0, 0, width, height);
+
+            const padL = 54;
+            const padR = 54;
+            const padT = 32;
+            const padB = 42;
+            const plotW = width - padL - padR;
+            const plotH = height - padT - padB;
+
+            const data = [];
+            let maxRb = 0;
+            let maxRange = 0;
+            for (let sf = 7; sf <= 12; sf++) {
+                const m = computeLoRaMetrics(sf, current.bwHz, current.cr);
+                data.push(m);
+                if (m.rbBps > maxRb) maxRb = m.rbBps;
+                if (m.ruralKm > maxRange) maxRange = m.ruralKm;
+            }
+            maxRb *= 1.15;
+            maxRange = Math.max(maxRange * 1.18, 10);
+
+            // Horizontal grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(width - padR, y);
+                ctx.stroke();
+
+                // Left Y labels (Bit Rate)
+                const rbTick = maxRb * (1 - i / 4);
+                ctx.fillStyle = '#06b6d4';
+                ctx.font = '10px JetBrains Mono, monospace';
+                ctx.textAlign = 'right';
+                ctx.fillText(rbTick >= 1000 ? (rbTick / 1000).toFixed(1) + 'k' : Math.round(rbTick), padL - 8, y + 3);
+
+                // Right Y labels (Range km)
+                const rTick = maxRange * (1 - i / 4);
+                ctx.fillStyle = '#f59e0b';
+                ctx.textAlign = 'left';
+                ctx.fillText(rTick.toFixed(0) + ' km', width - padR + 8, y + 3);
+            }
+
+            // Bars for Bit Rate
+            const groupW = plotW / data.length;
+            const barW = Math.min(40, groupW * 0.56);
+
+            data.forEach((m, idx) => {
+                const centerX = padL + groupW * idx + groupW / 2;
+                const barH = (m.rbBps / maxRb) * plotH;
+                const x = centerX - barW / 2;
+                const y = padT + plotH - barH;
+                const isSelected = m.sf === current.sf;
+
+                if (isSelected) {
+                    ctx.fillStyle = 'rgba(6, 182, 212, 0.12)';
+                    ctx.fillRect(padL + groupW * idx + 4, padT, groupW - 8, plotH);
+                }
+
+                ctx.fillStyle = isSelected ? '#06b6d4' : 'rgba(6, 182, 212, 0.35)';
+                ctx.beginPath();
+                if (ctx.roundRect) {
+                    ctx.roundRect(x, y, barW, Math.max(barH, 2), [6, 6, 0, 0]);
+                } else {
+                    ctx.rect(x, y, barW, Math.max(barH, 2));
+                }
+                ctx.fill();
+
+                // SF X-axis label
+                ctx.fillStyle = isSelected ? '#ffffff' : '#9ca3af';
+                ctx.font = isSelected ? 'bold 12px JetBrains Mono, monospace' : '11px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`SF${m.sf}`, centerX, height - 16);
+            });
+
+            // Line for Rural Range
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            data.forEach((m, idx) => {
+                const cx = padL + groupW * idx + groupW / 2;
+                const cy = padT + plotH - (m.ruralKm / maxRange) * plotH;
+                if (idx === 0) ctx.moveTo(cx, cy);
+                else ctx.lineTo(cx, cy);
+            });
+            ctx.stroke();
+
+            // Nodes on Range line
+            data.forEach((m, idx) => {
+                const cx = padL + groupW * idx + groupW / 2;
+                const cy = padT + plotH - (m.ruralKm / maxRange) * plotH;
+                const isSelected = m.sf === current.sf;
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, isSelected ? 7 : 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = isSelected ? '#fbbf24' : '#f59e0b';
+                ctx.fill();
+                ctx.strokeStyle = '#090d16';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                if (isSelected) {
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.font = 'bold 11px JetBrains Mono, monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${m.ruralKm.toFixed(1)} km`, cx, Math.max(padT + 12, cy - 12));
+                }
+            });
+
+            // Axis Titles
+            ctx.fillStyle = '#6b7280';
+            ctx.font = '10px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('bps / kbps', 8, 18);
+            ctx.textAlign = 'right';
+            ctx.fillText('Raggio LoS', width - 8, 18);
+        }
+
+        // Update UI and Charts
+        function updateSimulator() {
+            const sf = parseInt(sfSlider.value, 10);
+            const bwHz = BANDWIDTHS[parseInt(bwSlider.value, 10)];
+            const cr = parseInt(crSlider.value, 10);
+
+            const m = computeLoRaMetrics(sf, bwHz, cr);
+
+            // Badges
+            sfBadge.textContent = `SF${sf}`;
+            bwBadge.textContent = `${bwHz / 1000} kHz`;
+            crBadge.textContent = `4/${4 + cr}`;
+
+            // Metrics
+            tsValue.textContent = formatTime(m.tsMs);
+            rbValue.textContent = formatBitRate(m.rbBps);
+            chipsInfo.textContent = `${m.chips} chip/simbolo · ${sf} bit`;
+            sensValue.textContent = `${m.sensitivity.toFixed(1)} dBm`;
+            snrInfo.textContent = `SNR min: ${m.snr.toFixed(1)} dB`;
+            lbValue.textContent = `${m.linkBudget.toFixed(1)} dB`;
+            airtimeValue.textContent = formatTime(m.airtimeMs);
+            rangeUrban.textContent = `~${m.urbanKm.toFixed(1)} km`;
+            rangeRural.textContent = `~${m.ruralKm.toFixed(1)} km`;
+            chirpLabel.textContent = `Ts = ${m.tsMs.toFixed(2)} ms · BW = ${bwHz / 1000} kHz`;
+
+            // Redraw Canvases
+            drawChirpCanvas(m);
+            drawTradeoffCanvas(m);
+        }
+
+        // Event Listeners
+        sfSlider.addEventListener('input', updateSimulator);
+        bwSlider.addEventListener('input', updateSimulator);
+        crSlider.addEventListener('input', updateSimulator);
+        window.addEventListener('resize', updateSimulator);
+
+        // Initial Render
+        window.onload = function () {
+            updateSimulator();
+        };
+    </script>
+</body>
+</html>
