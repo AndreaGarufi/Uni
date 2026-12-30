@@ -1349,13 +1349,17 @@ Questa tipologia di comunicazioni è adatta a dispostivi che mandano pochi byte,
 LoRa in se per sé rappresenta il livello fisico e usa le frequenze da 863 MHz a 928 a seconda degli standard di varie regioni del mondo.
 *LoRa è diverso da LoRaWAN* -> LoRa si occupa del livello fisico mentre LoRaWAN gestiste il livello MAC e network.
 
+LoRa utilizza una modulazione del segnale chiamata *CSS (Chirp Spread Sprectrum)*
+
+> [!info] Un chirp - Compressed High-Intensity Radar Pulse è un segnale radio la cui frequenza aumenta o diminuisce nel tempo in modo continuo
+
 ![[Pasted image 20261227113855.png|316]]
 
 ---
 ##### Modellazione del segnale
 Possiamo modellare il segnale emesso dal mittente a seconda dei nostri bisogni entro un certo range, possiamo infatti scegliere se andare lontano con un segnale robusto che ci permette di aumentare la distanza di comunicazione a discapito un po' del bit rate, oppure possiamo scegliere se andare più veloci aumentando il bit rate ma diminuendo la distanza percorsa.
 
-Introduciamo lo *spread factor*, SF, che rappresenta la *rapidità con cui la frequenza del segnale cambia nel tempo*
+**Introduciamo lo *spread factor***, SF, che rappresenta la *rapidità con cui la frequenza del segnale cambia nel tempo*
 
 ![[Pasted image 20261227115933.png]]
 
@@ -1365,13 +1369,19 @@ Nel primo caso SF7 vediamo che il tempo per trasmettere un simbolo (che è una p
 
 Simboli trasmessi con SF diversi tra loro quasi non interferiscono tra di loro e quindi possono condividere lo stesso canale senza distruggersi a vicenda.
 
-Introduciamo la *Bandwidth* che varia da 125-250-500 KHz:
+---
+
+**Introduciamo la *Bandwidth* che varia da 125-250-500 KHz:**
 E' la larghezza di banda ovvero l'intervallo di frequenze in cui il segnale si sposta.
 *Se si raddoppia la banda il pacchetto impiega metà del tempo per essere trasmesso ma perdo 3 dB di sensibilità al ricevitore.*
 
-Introduciamo il *Coding Rate* 
+---
+
+**Introduciamo il *Coding Rate*** 
 E' il parametro di correzione degli errori in avanti (Forward Error Correction), aggiunge bit di ridondanza ai dati utili per permettere al ricevitore di recuperare eventuali errori dovuti a interferenze
 In base alla modalità scelta ad ogni 4 bits di dati ne vengono trasmessi 5,6,7 oppure 8. Variando la ridondanza quindi miglioro le possibilità che il pacchetto possa essere corretto ma rallento la trasmissione perché "spreco bit", in LoRaWAN il valore standard è fissato a 4/5 quindi ogni 4 bit 1 di ridondanza.
+
+---
 
 Vediamo delle formule:
 
@@ -1408,4 +1418,177 @@ Flusso di funzionamento:
 2) Il server raccoglie e memorizza il rapporto segnale-rumore (SNR) degli ultimi 20 uplink ricevuti da quel nodo
 3) prende il valore migliore degli ultimi 20 (`SNRmax`), sottrae la soglia minima richiesta dall'attuale Spread Factor (`SNRreq`) e toglie un margine di sicurezza di **10 dB** (per assorbire piccole variazioni del canale)
 4) se c'è margine da sfruttare, il server invia un comando di downlink (`LinkADRReq`) ordinando al nodo di cambiare Data Rate (SF) e/o potenza di trasmissione
+
+---
+##### LoRa on ESP32
+Vediamo la struttura del pacchetto LoRa nella comunicazione punto-punto, qui infatti non parliamo ancora di LoRaWAN che gestisce anche il livello MAC e quindi più nodi (non essendoci indirizzi ogni pacchetto LoRa può essere intercettato da qualsiasi antenna compatibile).
+
+![[Pasted image 20261229110543.png]]
+
+Vediamo la struttura del pacchetto:
+- *Preamble (`8 + 4.25 symbols`):* è una sequenza fissa di _chirp_ che serve al ricevitore per "agganciare" il segnale in arrivo e sincronizzarsi.
+- *Header (`length, CR, CRC flag`):* in modalità _explicit_, indica al ricevitore quanto è lungo il payload, quale Coding Rate (CR) è usato e se è presente il controllo errori (CRC).
+- *Payload (`1…255 B`):* i dati veri e propri che vuoi spedire.
+- *CRC (`2 B`):* due byte finali per verificare che il payload non si sia corrotto durante il viaggio.
+
+In questo corso come convenzione andiamo ad inserire un piccolo header nel payload, questo perché ogni nodo che ascolta sulla stessa frequenza può leggere il pacchetto, quindi lo inseriamo per sapere chi sta parlando e chi è il destinatario del messaggio, l'header custom è formato così: 
+- *dest (1 byte):* l'indirizzo del destinatario (`0xFF` significa _broadcast_, cioè per tutti).
+- *sender (1 byte):* l'indirizzo del mittente (es. `0x01`).
+- *msgId (1 byte):* un numero progressivo da `0` a `255` per identificare il messaggio.
+- *length (1 byte):* la lunghezza `n` del testo che segue.
+- *text (n byte):* il messaggio vero e proprio (es. `"Hello 7"`).
+
+Vediamo delle impostazioni di default della libreria `init_lora()`:
+![[Pasted image 20261229111856.png]]
+
+**Hardware: modulo RFM95 (chip Semtech SX1276)**
+- **Bus SPI (`HSPI`):** il modulo LoRa comunica con l'ESP32 via SPI sullo stesso bus condiviso con la radio IEEE 802.15.4, distinguendosi grazie a un proprio pin **CS (Chip Select)**.
+- **Pin `DIO0` (interrupt):** viene usato per avvisare l'ESP32 tramite interrupt quando la trasmissione (`TX done`) o la ricezione (`RX done`) di un pacchetto è completata, evitando di dover controllare continuamente lo stato in polling.
+- **Regola d'oro:** affinché due nodi riescano a parlarsi, devono avere esattamente la stessa **frequenza, SF, BW, CR e sync word**.
+
+In breve si possono utilizzare entrambe le radio nello stesso programma ma non nello stesso medesimo istante
+
+---
+
+##### LoRaWAN protocol
+- E' un protocollo aperto e usabile da tutti.
+- E' bidirezionale ma uplink-oriented -> ovvero supporta comunicazione nodo-server ma anche server-nodo, anche se maggiormente utilizzato nella prima configurazione.
+- Topologia start-of-starts -> una stella di stelle, i dispositivi non parlano tra loro (non è una rete mesh) ma trasmettono a uno o più gateway che poi inoltreranno tutto ad un network server centrale
+- Utilizza una crittografia di tipo: AES-128
+
+![[Pasted image 20261229182456.png|625]]
+
+
+Possiamo distinguere 3 classi di dispositivi diverse che si differenziano in base a quando e per quanto tempo tengono accesa la radio:
+
+![[Pasted image 20261229182721.png]]
+
+La classe A è la classe obbligatoria che ogni dispositivo deve supportare:
+- Il nodo sta in sleep mode per quasi tutto il tempo, quando decide di inviare un Uplink apre 2 brevi finestre di ascolto subito dopo (a 1 secondo e poi a 2 secondi dopo la comunicazione) nel caso in cui il server debba comunicare con lui, poi torna in sleep
+- E' la classe che offre il maggior risparmio energetico possibile
+
+La classe B è pensata per ricevere comandi a intervalli prevedibili
+- Oltre alle normali finestre della classe A i gateway trasmettono dei beacon sincronizzati ogni 128 secondi, grazie a questi segnali di sincronizzazione il dispositivo sa esattamente quando svegliarsi per aprire delle finestre di ascolto programmate (in un range da 1 a 128 secondi)
+- E' la via di mezzo tra le 3 classi in termini di consumi
+
+La classe C è pensata per offrire la massima reattività
+- Il ricevitore rimane quasi sempre in ascolto continuo e si ferma solo quando deve inviare un Uplink
+- E' la classe che consuma energia più di tutte
+
+---
+
+##### Come viaggia un pacchetto LoRaWAN
+Abbiamo detto precedentemente che un pacchetto in uplink parte dal dispositivo LoRa va verso i gateway e questi inoltrano al network server.
+- Il dispositivo non è "collegato" ad un singolo gateway ma quando manda un uplink il segnale radio viene captato da ogni gateway nelle vicinanze entro il raggio di copertura
+- Ogni gateway poi inoltra la propria copia del messaggio ricevuto al network server
+- Il network server riceve 3 copie in ingresso e produce un solo frame in uscita, scarta i duplicati.
+- Inoltre il network server confronta RSSI e altri dati per stimare quale sia il gateway con la ricezione migliore verso il dispositivo LoRa iniziale, scegliendo quel gateway per comunicare in caso di downlink.
+
+![[Pasted image 20261230165845.png|240]]
+
+Vediamo adesso i 4 principali componenti/ruoli di questa architettura:
+![[Pasted image 20261230165926.png|392]]
+
+**Gateway**
+- È un **concentratore multicanale**: riesce ad ascoltare contemporaneamente **8 canali × tutti gli Spreading Factor in parallelo**.
+- Fa semplicemente da "ponte trasparente": prende ogni frame radio ricevuto e lo inoltra al Network Server aggiungendoci metadati come `RSSI`, `SNR` e `timestamp`.
+- **Non può decifrare** il contenuto del pacchetto (non ha le chiavi di sicurezza).
+
+**Network Server (NS)**
+- È il cervello della rete radio.
+- Elimina le copie arrivate da più gateway, controlla il **MIC** (_Message Integrity Code_, per l'autenticità) e il **FCnt** (_Frame Counter_, per evitare _replay attack_).
+- Gestisce l'**ADR** (_Adaptive Data Rate_) e i **comandi MAC**, e pianifica l'invio dei **downlink** e degli **ACK** esattamente nelle finestre `RX1` / `RX2` del nodo.
+
+**Join Server (JS)**
+- Si occupa della sicurezza iniziale: custodisce le **chiavi radice** (_root keys_), risponde alle richieste di accesso (**Join-request**) dei dispositivi e deriva le **chiavi di sessione**.
+- È un ruolo separato ed esplicito a partire da LoRaWAN **1.1**, ma spesso nelle installazioni pratiche è integrato dentro il Network Server.
+
+**Application Server (AS)**
+- È il punto di arrivo finale dei dati.
+- **Decifra il payload** usando la chiave applicativa (**`AppSKey`**), lo decodifica con un _codec_ (per trasformare i byte grezzi in valori leggibili, es. `22.5 °C`) e lo inoltra verso servizi esterni come **MQTT, HTTP, database o dashboard**.
+
+---
+##### LoRaWAN Frame
+![[Pasted image 20261230170306.png|697]]
+(Questa immagine va intesa come una matriosca infatti dentro *MACPayload* abbiamo quei dati (la seconda colonna espande MACPayload) cosi come la terza espande FHDR.)
+
+_PHYPayload_ (ciò che viaggia dentro il payload del pacchetto fisico LoRa che abbiamo visto prima):
+- _MHDR_ (1 B): MAC Header, indica il **tipo di messaggio**.
+- _MACPayload_ (7…N B): il corpo vero e proprio del frame.
+- _MIC_ (4 B): Message Integrity Code, una firma crittografica **AES-128** usata per verificare che il pacchetto sia **autentico** e non sia stato alterato.
+
+_MACPayload_ (espansione del blocco centrale):
+- _FHDR_ (7…22 B): Frame Header, contiene gli indirizzi e i metadati di controllo.
+- _FPort_ (0…1 B): Frame Port, indica a cosa serve il contenuto del payload:
+    - _0_: contiene solo **comandi MAC** (di gestione della rete).
+    - _1–223_: dati dell'**applicazione** (es. la temperatura del sensore).
+    - _224_: riservato per **test**.
+- _FRMPayload_ (0…N B, cifrato): il payload effettivo (cifrato in **AES-128**), che trasporta i dati dell'applicazione o i comandi MAC a seconda del valore di _FPort_.
+
+_FHDR_ (Frame Header):
+- _DevAddr_ (4 B): **indirizzo del dispositivo** assegnato dalla rete.
+- _FCtrl_ (1 B): Frame Control, contiene **flag di stato** come il bit ADR, il bit ACK e la lunghezza di _FOpts_.
+- _FCnt_ (2 B): i 16 bit meno significativi (**LSB**) del Frame Counter, un contatore progressivo usato per evitare i **replay attack** (in LoRaWAN 1.1 i contatori a 32 bit sono obbligatori).
+- _FOpts_ (0…15 B): Frame Options, permette di inserire comandi MAC in **piggy-backing** (cioè agganciati direttamente al pacchetto dati, senza dover inviare un frame separato).
+
+_MHDR bits_ (i singoli 8 bit del primo byte):
+- _MType_ (3 bit): il **tipo di messaggio** (spiegato nella tabella sotto).
+- _RFU_ (3 bit): Reserved for Future Use (**riservati** per usi futuri).
+- _Major_ (2 bit): la **versione maggiore** del protocollo LoRaWAN.
+
+![[Pasted image 20261230171022.png|270]]
+
+---
+
+##### Procedura OTAA - Over The Air Activation
+Questo è il meccanismo con cui un dispositivo si collega dinamicamente alla rete e negozia in sicurezza le proprie chiavi di sessione partendo da una chiave segreta iniziale:
+
+![[Pasted image 20261230171555.png]]
+
+**Il flusso di scambio (a sinistra)**
+1. _Join-request_: l'**End device** invia al **Join Server** un messaggio in chiaro contenente `JoinEUI`, `DevEUI` e `DevNonce`.
+2. _Join-accept_: il Join Server risponde nelle finestre di ricezione dedicate alla procedura di join (`RX1` a **+5 s**, `RX2` a **+6 s**).
+3. _Derivazione delle chiavi_: a questo punto, **entrambi** calcolano in locale le due chiavi di sessione: **NwkSKey** (per la rete) e **AppSKey** (per i dati applicativi).
+4. _Data uplink_: il dispositivo inizia a trasmettere i dati normali usando il nuovo **DevAddr** assegnato e con contatore **FCnt = 0**.
+5. _Downlink opzionale_: il server può rispondere con eventuali downlink nelle normali finestre
+
+**Struttura dei 2 frame (in alto a destra)**
+- _Join-request_ (23 B, inviato **in chiaro**, con **MIC** calcolato tramite _AppKey_):
+    - _MHDR_ (1 B): intestazione MAC.
+    - _JoinEUI_ (8 B): identificativo del Join Server / applicazione.
+    - _DevEUI_ (8 B): identificativo univoco del dispositivo.
+    - _DevNonce_ (2 B): numero univoco generato dal dispositivo (evita i _replay attack_).
+    - _MIC_ (4 B): codice di integrità del messaggio.
+- _Join-accept_ (17 o 33 B, **cifrato** con _AppKey_):
+    - _JoinNonce_ (3 B): numero casuale/progressivo generato dal server.
+    - _NetID_ (3 B): identificativo della rete.
+    - _DevAddr_ (4 B): indirizzo temporaneo di rete assegnato al nodo.
+    - _DLSettings_ (1 B): impostazioni per le finestre di downlink.
+    - _RxDelay_ (1 B): ritardo tra uplink e finestra `RX1`.
+    - _CFList_ (16 B, **opzionale**): lista di frequenze dei canali aggiuntivi.
+    - _MIC_ (4 B): codice di integrità del messaggio.
+
+**Derivazione delle chiavi di sessione (LoRaWAN 1.0.x)**
+Nel riquadro giallo viene mostrato come si calcolano le due chiavi usando **AES-128** e la chiave segreta **AppKey**:
+- _NwkSKey_ = `aes128_encrypt(AppKey, 0x01 | AppNonce | NetID | DevNonce | pad16)`
+- _AppSKey_ = `aes128_encrypt(AppKey, 0x02 | AppNonce | NetID | DevNonce | pad16)`
+
+Il punto fondamentale per la sicurezza è che **solo i nonce viaggiano via radio**: la **AppKey** non lascia mai fisicamente né il dispositivo né il Join Server.
+
+---
+##### Architettura di sicurezza di LoRaWAN
+LoRaWAN integra nativamente un'architettura di sicurezza basata su **AES-128** che utilizza due chiavi di sessione distinte per proteggere la comunicazione dall'_End device_ ai server:
+
+- _Integrità_: verificata dal **Network Server** tramite il codice **MIC** (chiave _NwkSKey_), per scartare eventuali pacchetti alterati.
+- _Riservatezza_: garantita **end-to-end** cifrando il _payload_, leggibile solo dall'**Application Server** (chiave _AppSKey_).
+- _Protezione dai replay attack_: assicurata dal contatore progressivo **FCnt**, che fa scartare automaticamente i vecchi pacchetti ritrasmessi.
+
+---
+
+##### Strumenti pratici
+- **ChirpStack (v4):** è un _Network Server_ (e _Application Server_) LoRaWAN **open-source** che riceve i pacchetti dai gateway tramite un broker **MQTT** (es. Mosquitto) e li inoltra a dashboard o database; si può sostituire con la rete pubblica gratuita **The Things Network (TTN)** (che però ha limiti di _fair use_: 30 s di airtime e 10 downlink al giorno).
+    
+- **LWN Simulator:** è un simulatore software con interfaccia web (sviluppato da _UniCT-ARSLab_) che crea **nodi e gateway LoRaWAN virtuali** per testare il backend (come ChirpStack) via pacchetti **Semtech UDP**, **senza bisogno di radio fisiche** e senza preoccuparsi dei limiti di _duty cycle_.
+
+
 

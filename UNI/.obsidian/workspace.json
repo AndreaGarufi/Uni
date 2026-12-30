@@ -15,10 +15,30 @@
               "state": {
                 "file": "Terzo_anno/IoT/Rielaborazioni/Da Sapere.md",
                 "mode": "source",
-                "source": false
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
               "icon": "lucide-file",
               "title": "Da Sapere"
+            }
+          },
+          {
+            "id": "5543264c5753fde7",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "Terzo_anno/IoT/Rielaborazioni/Link_Slide.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
+              "icon": "lucide-file",
+              "title": "Link_Slide"
             }
           }
         ]
@@ -186,15 +206,21 @@
   },
   "active": "b00018d3bfd1a472",
   "lastOpenFiles": [
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261230172400.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261230171555.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261230171022.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261230170306.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261230165926.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261230165845.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261229182721.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261229182456.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261229111856.png",
+    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261229110543.png",
+    "Terzo_anno/IoT/Rielaborazioni/Link_Slide.md",
+    "Terzo_anno/IoT/Rielaborazioni/Da Sapere.md",
     "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261227145850.png",
     "Terzo_anno/IoT/Rielaborazioni/simulatore_interattivo_lora.html",
     "Secondo_anno/Secondo Semestre/modelli/simulatore_interattivo_lora.html",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261227121927.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261227115933.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261227113855.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261227111547.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261227111414.png",
-    "Terzo_anno/IoT/Rielaborazioni/Link_Slide.md",
     "Terzo_anno/Embededd System/file_condivisi/17_StartupSTM32_handsout.pdf",
     "Terzo_anno/Embededd System/file_condivisi/16_ClockSTM32_handsout.pdf",
     "Terzo_anno/Embededd System/file_condivisi/15_CAN_handsout.pdf",
@@ -204,16 +230,10 @@
     "Terzo_anno/Embededd System/file_condivisi/14_I2C_MCU_handsout.pdf",
     "Terzo_anno/Embededd System/Lezioni/riprendi da 12_uart.md",
     "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.md",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201114051.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201113940.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201113812.png",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261201113723.png",
     "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/java.md",
     "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/Chiarimenti Studio.pdf",
-    "Secondo_anno/Secondo Semestre/modelli/Pasted image 20261126123046.png",
     "README.md",
     "Callouts.md",
-    "Terzo_anno/IoT/Rielaborazioni/Da Sapere.md",
     "Secondo_anno/Secondo Semestre/IngegneriaDelSoftware/studio.pdf",
     "conflict-files-obsidian-git.md",
     "Project ideas.md",
