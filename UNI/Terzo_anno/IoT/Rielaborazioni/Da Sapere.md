@@ -1590,5 +1590,53 @@ LoRaWAN integra nativamente un'architettura di sicurezza basata su **AES-128** c
     
 - **LWN Simulator:** è un simulatore software con interfaccia web (sviluppato da _UniCT-ARSLab_) che crea **nodi e gateway LoRaWAN virtuali** per testare il backend (come ChirpStack) via pacchetti **Semtech UDP**, **senza bisogno di radio fisiche** e senza preoccuparsi dei limiti di _duty cycle_.
 
+---
+
+# **Programmazione parallela**
+
+Sulla IoT-board abbiamo a disposizione 2 core che possiamo usare per fare vero e proprio parallelismo.
+![[Pasted image 20270102110257.png]]
+
+All'interno della scheda abbiamo un piccolo sistema operativo (freeRTOS) che implementa uno scheduler che va a gestire la concorrenza di vari task che abbiamo già attivi di per se: ad esempio la scheda Wi-Fi viene usata anche dal BL quindi si gestisce l'alternanza.
+
+![[Pasted image 20270102110445.png]]
+
+Come possiamo vedere abbiamo 2 core, 0 e 1, il core 0 si occupa di base di gestire il driver del Wi-Fi lo stack TCP/IP ecc... mentre il core 1 gestisce loop e setup, oltre agli eventi arduino come eventi Wi-Fi, zigbee receive ecc..., inoltre gestisce anche buttons e leds.
+
+- Ogni millisecondo si attiva un timer hardware che interrompe l'esecuzione e fa girare lo scheduler
+- C'è un sistema di priorità dei task, va da 0 (la più bassa) a 24 (la più alta) in modo da dare precedenza e maggior tempo di CPU totale ai task con priorità più alta. Ad esempio:
+	- **Priorità 23 (`Wi-Fi driver`):** altissima, perché la gestione radio del Wi-Fi non può aspettare senza perdere pacchetti o disconnettersi.
+	- **Priorità 18 (`lwIP TCP/IP stack`):** molto alta, per gestire velocemente la rete.
+	- **Priorità 2+ (`library tasks: buttons, radio`):** media/bassa.
+	- **Priorità 1 (`loopTask: setup() + loop()`):** bassa. Il tuo codice Arduino gira qui. Se si sveglia il Wi-Fi o una libreria, il tuo `loop()` viene momentaneamente messo in pausa finché i task più importanti non hanno finito.
+	- **Priorità 0 (`IDLE0` / `IDLE1`):** la minima possibile. Questi task speciali girano **solo quando non c'è nessun altro task che ha qualcosa da fare** sul rispettivo core.
+- Il watch dog è progettato per evitare che la scheda resti bloccata in un bug o un ciclo infinito, sfrutta i task a priorità 0 (IDLE0 e 1), quando va tutto bene e il programma sta facendo un delay o "ha del tempo libero" fa girare i task idle che resettano il timer di 5s del watch dog per indicare che va tutto bene, se questi task idle però non riescono a girare per più di 5s allora il watch dog entra in azione e forza un riavvio hardware della scheda supponendo che questa si fosse bloccata in un bug o ciclo infinito.
+
+---
+##### Lo Scheduler di freeRTOS
+Lo scheduler fa si che ogni core esegua il suo task con priorità più alta e se arriva in coda dei pronti un task con priorità più alta di quello attualmente in esecuzione, entra subito al posto di quello attuale, se 2 task hanno la stessa priorità allora si applica un round robin e si scambiano la CPU ad ogni tick dello scheduler (1ms), ovviamente quando un task è in fase di block quest'ultimo non utilizza CPU (magari sta aspettando un input). Un task può essere pinnato ad un core specifico se si vuole.
+
+![[Pasted image 20270102121723.png|371]]
+
+---
+*Vediamo come creare un task e le funzioni di libreria*
+
+``` c++
+TaskHandle_t handle;
+xTaskCreatePinnedToCore(blinkTask,"red",2048,(void *)pin,1,&handle,0);
+```
+
+![[Pasted image 20270102122002.png|480]]
+
+Questa è un esempio della funzione che deve far girare il task
+```c++
+void blinkTask(void *arg) {    //funzione di loop per il task
+  for (;;) {
+    doWork();
+    vTaskDelay(pdMS_TO_TICKS(250));
+  }
+}
+```
+
 
 
