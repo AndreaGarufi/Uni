@@ -1689,3 +1689,70 @@ Abbiamo 3 modi per gestire queste situazioni di corse critiche:
 > È la soluzione più veloce ed efficiente quando devi proteggere **una singola variabile semplice** (come un contatore o un flag booleano) condivisa tra due core o tra un task e un interrupt. Se invece devi proteggere più variabili collegate tra loro o più righe di codice, devi usare un **Mutex** o una **Critical Section**.
 
 ---
+
+##### Come far comunicare 2 task in maniera sicura
+FreeRTOS ci mette a disposizione una coda che ci esenta dall'utilizzare mutex o critical section perché viene gestita in automatico dal sistema operativo 
+
+*Vediamo un esempio:*
+![[Pasted image 20270102161333.png]]
+
+La coda funziona in modalità FIFO (First In First Out)
+
+sensorTask (core 0) è il produttore e infila i dati nella coda utilizzando la funzione `xQueueSend() ` mentre loop() (core 1) è il consumatore che estrae gli elementi utilizzando `xQueueReceive()`
+
+```c++
+//sensorTask (core 0)
+
+#include <iot_board.h>
+
+struct Sample {
+  unsigned long time;
+  float celsius;
+};
+
+QueueHandle_t samples;
+
+void sensorTask(void *arg) {
+  for (;;) {
+    Sample s = {millis(), temperatureRead()};
+    xQueueSend(samples, &s, 0);
+    vTaskDelay(pdMS_TO_TICKS(500));
+  }
+}
+```
+
+```c++
+//loop() (core 1)
+
+void setup() {
+  IoTBoard::init_serial();
+  samples = xQueueCreate(16, sizeof(Sample));
+  xTaskCreatePinnedToCore(sensorTask, "sensor", 3072,nullptr, 2, nullptr, 0);
+}
+
+void loop() {
+  Sample s;
+  if (xQueueReceive(samples, &s, pdMS_TO_TICKS(2000))) {
+    Serial.printf("%lu ms: %.1f C\n", s.time, s.celsius);
+  } else {
+    Serial.println("no data for 2 s");
+  }
+}
+```
+
+---
+
+Per gestire gli interrupt si utilizzano delle funzioni particolari che delegano ad un task specifico il lavoro generato dall'interrupt (vedi slide 221).
+
+---
+
+##### Alcune regole di buona programmazione
+- Lascia il core 0 alla radio, tutto quello che riguarda la gestione della connettività al core 0 (di default) mentre pin, task pesanti ecc... al core 1.
+- Attenzione allo stack da assegnare a ciascun task e controlla con `uxTaskGetStackHighWaterMark()`, un overflow resetta la board.
+- Mai usare un loop vuoto per aspettare, usa invece una notifica o un delay()
+- Ad ogni periferica un solo task, uno per il monitor uno per SPI ecc... .
+- Per scambiare dati tra task si utilizza la coda di freeRTOS perché le variabili globali hanno bisogno di mutex e molta attenzione per gestirle bene.
+- I nostri task devono stare solitamente tra 1 e 5 come priorità altrimenti rischiamo di bloccare servizi più importanti come la connettività (23).
+
+---
+# **File System**
