@@ -1638,5 +1638,54 @@ void blinkTask(void *arg) {    //funzione di loop per il task
 }
 ```
 
+Vediamo un esempio di codice che accende un led rosso e uno giallo:
+```c++
+#include <iot_board.h>
 
+void blinkTask(void *arg) {
+  uint8_t pin = (uintptr_t)arg;
+  for (;;) {
+    digitalWrite(pin, !digitalRead(pin));
+    vTaskDelay(pdMS_TO_TICKS(250));
+  }
+}
 
+void setup() {
+  IoTBoard::init_serial();
+  IoTBoard::init_leds();
+  void *red = (void *)(uintptr_t)LED_RED;
+  void *yellow = (void *)(uintptr_t)LED_YELLOW;
+  xTaskCreatePinnedToCore(blinkTask, "red", 2048, red, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(blinkTask, "yellow", 2048, yellow,1, nullptr, 1);
+}
+
+void loop() {
+  Serial.printf("loop on core %d\n", xPortGetCoreID());
+  delay(1000);
+}
+```
+
+Entrambi i thread eseguono la stessa funzione, cambia il parametro che gli passano, un thread su ogni core della scheda.
+
+---
+Qui su arduino delay blocca il singolo task non il core quindi quando un task è in delay nel frattempo ne vengono eseguiti altri. 
+- Cicli while infiniti sono da evitare perché possono tener occupato inutilmente il task e bloccare gli altri processi dall'esecuzione bloccando anche i processi IDLE per il watch dog.
+- `vTaskDelayUntil()` questa funzione sveglia il task ogni N ms esatti.
+
+---
+*Dato che parliamo di thread anche qui valgono le stesse regole e costrutti fatti in sistemi operativi*
+
+---
+##### Dati condivisi
+![[Pasted image 20270102141017.png|337]]
+
+Abbiamo 3 modi per gestire queste situazioni di corse critiche:
+
+- Regioni critiche -> `portENTER_CRITICAL(&mux)` -> Disabilita temporaneamente le interruzioni/lo scheduler per proteggere poche righe di codice
+- Mutex -> implementati con: `xSemaphoreTake/Give`
+- Operazioni atomiche -> `std::atomic<int>` Le operazioni atomiche sono operazioni indivisibili, quindi non possono essere interrotte a metà -> Non usa lucchetti software né blocca altri task. Sfrutta direttamente speciali **istruzioni hardware del processore** che garantiscono che lettura, modifica e scrittura avvengano come un tutt'uno inscindibile. Mentre un core sta facendo l'operazione atomica sulla variabile, l'altro core non può intromettersi a metà strada.
+
+> [!info] Quando usare le operazioni atomiche?
+> È la soluzione più veloce ed efficiente quando devi proteggere **una singola variabile semplice** (come un contatore o un flag booleano) condivisa tra due core o tra un task e un interrupt. Se invece devi proteggere più variabili collegate tra loro o più righe di codice, devi usare un **Mutex** o una **Critical Section**.
+
+---
